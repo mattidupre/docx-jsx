@@ -30,7 +30,6 @@ export const htmlToScript = (
 ) => {
   const script = `
     {
-      console.log('htmlToScript running...');
       const rootElement = document.querySelector(${toScriptLiteral(
         targetQuery,
       )});
@@ -48,15 +47,10 @@ export const htmlToScript = (
       {
         ${htmlToDomCodeCjs};
       }
-      try {
-        return exports.htmlToDom(html, options).then((element) => {
-          rootElement.appendChild(element);
-          return Object.assign({}, result, { layout });
-        });
-      } catch(err) {
-        console.log('Error in htmlToScript', {err});
-        return ''; 
-      }
+      return exports.htmlToDom(html, options).then((element) => {
+        rootElement.appendChild(element);
+        return Object.assign({}, result, { layout });
+      });
     }
   `;
   return functionName ? `${functionName}() ${script};` : `(() => ${script})();`;
