@@ -209,8 +209,6 @@ const renderPages = async (
   const shadowStyleSheet = new CSSStyleSheet();
   shadowStyleSheet.replaceSync(PAGE_SHADOW_STYLES);
 
-  // const perf = performance.now();
-
   // Create a temporary element in which to lay out the page templates. The
   // Fragmenter measures content in a shadow root of its own, and the page
   // chrome lives in each page element's.
@@ -248,7 +246,7 @@ const renderPages = async (
   {
     const pageTemplates: Array<PageTemplate> = [];
     const layout = await fragmenter.toPages({
-      stacks: createStackElements(stacksOptions, {}),
+      stacks: createStackElements(stacksOptions),
       onPageStart: ({ pageIndex, stackIndex, first }) => {
         const {
           margin,

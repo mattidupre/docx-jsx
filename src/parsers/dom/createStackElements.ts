@@ -1,4 +1,4 @@
-import type { DocumentElement, HtmlAttributes } from '../../entities';
+import type { DocumentElement } from '../../entities';
 import type { FragmentedStack } from '../../fragmenter/fragmenter';
 import { applyHtmlAttributes } from './applyHtmlAttributes';
 import { extendHtmlAttributes } from './extendHtmlAttributes';
@@ -14,7 +14,6 @@ import { DATA_STACK_INDEX } from './constants';
  */
 export const createStackElements = (
   stacks: DocumentElement<HTMLElement>['stacks'],
-  stackAttributes: HtmlAttributes = {},
 ): Array<FragmentedStack> =>
   stacks.map(
     (
@@ -24,7 +23,7 @@ export const createStackElements = (
       const stackEl = document.createElement('div');
       applyHtmlAttributes(
         stackEl,
-        extendHtmlAttributes(stackAttributes, innerPageDataAttributes, {
+        extendHtmlAttributes(innerPageDataAttributes, {
           class: innerPageClassName,
           [DATA_STACK_INDEX]: String(stackIndex),
         }),
