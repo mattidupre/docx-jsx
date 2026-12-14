@@ -5,6 +5,7 @@ import {
   PageNumber,
   type ParagraphChild,
   type IParagraphOptions,
+  type IParagraphPropertiesOptions,
   HeadingLevel,
   ImageRun,
   BorderStyle,
@@ -363,12 +364,33 @@ const createDocx = async (
         ),
       );
 
+      // The element that carries the break rule may itself be the paragraph,
+      // as in `<Typography as="h2" breakAfter="avoid">`. The loop below only
+      // reaches the paragraphs a wrapper holds.
+      const ownKeepOptions = {
+        ...(breakInside === 'avoid' && { keepLines: true }),
+        ...(breakAfter === 'avoid' && { keepNext: true }),
+      };
+
       /**
-       * A text paragraph: its line box goes with it to the trim pass, and a
-       * picture among its runs makes its line `atLeast`.
+       * A text paragraph of `paragraphOptions`, its own keep rules and its
+       * variant's style, which `extraOptions` can override. Its line box goes
+       * with it to the trim pass, and a picture among its runs makes its line
+       * `atLeast`.
        */
-      const createTextParagraph = (options: IParagraphOptions) => {
+      const createTextParagraph = (
+        paragraphOptions: undefined | IParagraphPropertiesOptions,
+        extraOptions?: Omit<IParagraphOptions, 'children'>,
+      ) => {
         const { lineBox, paragraphLineBox } = elementLineBox();
+        const options: IParagraphOptions = {
+          ...paragraphOptions,
+          ...ownKeepOptions,
+          style: variantNameToParagraphStyleId(elementsContext.variant),
+          ...extraOptions,
+          tabStops: toTabStops(node.children),
+          children: node.children as ParagraphChild[],
+        };
         return new Paragraph(
           hasImageRun(node.children)
             ? {
@@ -378,14 +400,6 @@ const createDocx = async (
             : options,
           paragraphLineBox,
         );
-      };
-
-      // The element that carries the break rule may itself be the paragraph,
-      // as in `<Typography as="h2" breakAfter="avoid">`. The loop below only
-      // reaches the paragraphs a wrapper holds.
-      const ownKeepOptions = {
-        ...(breakInside === 'avoid' && { keepLines: true }),
-        ...(breakAfter === 'avoid' && { keepNext: true }),
       };
 
       // `breakInside` accumulates down the context, so a table built inside a
@@ -655,9 +669,7 @@ const createDocx = async (
 
       if (node.tagName === 'li') {
         const { list } = elementsContext;
-        return createTextParagraph({
-          ...blockParagraphOptions(),
-          ...ownKeepOptions,
+        return createTextParagraph(blockParagraphOptions(), {
           // The declared numbering, rather than `bullet`: `bullet` always
           // writes Word's own `ListParagraph` style, and `w:pPr` holds at most
           // one `w:pStyle`, so an item could never keep its variant's style.
@@ -666,9 +678,6 @@ const createDocx = async (
             level: Math.min(Math.max(list.level, 0), MAX_LIST_LEVEL),
             instance: Math.max(list.instance, 0),
           },
-          style: variantNameToParagraphStyleId(elementsContext.variant),
-          tabStops: toTabStops(node.children),
-          children: node.children as ParagraphChild[],
         });
       }
 
@@ -677,13 +686,7 @@ const createDocx = async (
       }
 
       if (node.tagName === 'p') {
-        return createTextParagraph({
-          ...blockParagraphOptions(),
-          ...ownKeepOptions,
-          style: variantNameToParagraphStyleId(elementsContext.variant),
-          tabStops: toTabStops(node.children),
-          children: node.children as ParagraphChild[],
-        });
+        return createTextParagraph(blockParagraphOptions());
       }
 
       if (node.tagName === 'pre') {
@@ -697,10 +700,6 @@ const createDocx = async (
             ...PRE_PARAGRAPH_OPTIONS.spacing,
             ...blockParagraphOptions()?.spacing,
           },
-          ...ownKeepOptions,
-          style: variantNameToParagraphStyleId(elementsContext.variant),
-          tabStops: toTabStops(node.children),
-          children: node.children as ParagraphChild[],
         });
       }
 
@@ -734,16 +733,12 @@ const createDocx = async (
       }
 
       if (node.tagName in DOCX_HEADING) {
-        return createTextParagraph({
-          ...blockParagraphOptions(),
-          ...ownKeepOptions,
+        return createTextParagraph(blockParagraphOptions(), {
           // `heading` is only a shorthand for a built-in style id and `w:pPr`
           // holds at most one `w:pStyle`: an explicit variant wins over the tag.
           style:
             variantNameToParagraphStyleId(elementsContext.variant) ??
             DOCX_HEADING[node.tagName as keyof typeof DOCX_HEADING],
-          tabStops: toTabStops(node.children),
-          children: node.children as ParagraphChild[],
         });
       }
 
