@@ -124,11 +124,7 @@ const withCapHeightFontSize = (
 
 const DEFAULT_VARS: CssRuleDeclarations = {
   fontSize: `${ROOT_FONT_SIZE_PX}px`,
-  borderWidth: 0,
-  borderTopWidth: 0,
-  borderRightWidth: 0,
   borderBottomWidth: 0,
-  borderLeftWidth: 0,
 };
 
 const DIRECT_PARAGRAPH_STYLES = {
