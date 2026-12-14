@@ -11,15 +11,10 @@ export type MapElement = {
   children?: Array<MapElement | MapText>;
 };
 
-const isMapElement = (value: any): value is MapElement =>
-  value?.type === 'element';
-
 export type MapText = {
   type: 'text';
   value: string;
 };
-
-const isMapText = (value: any): value is MapText => value?.type === 'text';
 
 export type MapHtmlElementBeforeChildren<TContext extends Context> = {
   htmlElement: MapElement;
@@ -54,8 +49,11 @@ type Options<TContext extends Context, TMappedNode> = {
   ) => TMappedNode | ReadonlyArray<TMappedNode>;
 };
 
+/** A node of the tree `fromHtmlIsomorphic` parses. */
+type HastNode = ReturnType<typeof fromHtmlIsomorphic>['children'][number];
+
 const mapHast = <TMappedNode>(
-  nodes: unknown[],
+  nodes: ReadonlyArray<HastNode>,
   parentContext: unknown,
   options: Options<any, any>,
 ): TMappedNode[] => {
@@ -63,7 +61,7 @@ const mapHast = <TMappedNode>(
   // array.
 
   return nodes.flatMap((node) => {
-    if (isMapText(node)) {
+    if (node.type === 'text') {
       const mappedText = options.onText({
         text: node.value,
         parentContext,
@@ -75,15 +73,17 @@ const mapHast = <TMappedNode>(
 
       return mappedText;
     }
-    if (isMapElement(node)) {
+    if (node.type === 'element') {
       const childContext = options.onElementBeforeChildren({
-        htmlElement: pick(node, ['type', 'properties', 'tagName']),
+        htmlElement: pick(node, [
+          'type',
+          'properties',
+          'tagName',
+        ]) as MapElement,
         parentContext,
       });
 
-      const children = node.children
-        ? mapHast(node.children, childContext, options).flat()
-        : [];
+      const children = mapHast(node.children, childContext, options).flat();
 
       const mappedElement = options.onElementAfterChildren({
         parentContext,
