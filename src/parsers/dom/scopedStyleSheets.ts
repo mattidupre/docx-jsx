@@ -18,8 +18,11 @@ export const toCssText = (style: StyleSheetSource): string =>
       // element is a carrier for CSS here, not a live stylesheet.
       (style.textContent ?? '');
 
-/** `:host`, but not `:host-context`. */
-const HOST_SELECTOR = /:host(?![\w-])(?:\(([^()]*)\))?/g;
+/**
+ * `:host`, but not `:host-context`, with an argument that may hold one level
+ * of parentheses (`:host(:not(.a))`).
+ */
+const HOST_SELECTOR = /:host(?![\w-])(?:\(((?:[^()]|\([^()]*\))*)\))?/g;
 
 /**
  * Rewrites `:host` to `:scope`.
