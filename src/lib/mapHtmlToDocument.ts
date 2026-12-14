@@ -161,7 +161,8 @@ const extendHtmlContext = (
 export type HtmlTextNode = {
   type: 'text';
   value: string;
-  data: Omit<MapData, 'element'>;
+  /** The data of the element around the text. */
+  data: MapData;
 };
 
 export type HtmlElementNode = {

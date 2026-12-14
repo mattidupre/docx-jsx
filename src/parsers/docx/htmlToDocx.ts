@@ -34,7 +34,7 @@ import {
   type HtmlTextNode,
   mapHtmlToDocument,
 } from '../../lib/mapHtmlToDocument';
-import { isKeyOf, isObject } from '../../utils/object';
+import { isKeyOf } from '../../utils/object';
 import type { FragmentationLayout } from '../../fragmenter/model';
 import type {
   ElementType,
@@ -138,13 +138,8 @@ const HYPERLINK_VARIANT_NAME =
  * than any element with a variant of its own.
  */
 const toRunVariant = ({ data }: HtmlTextNode): undefined | VariantName => {
-  // A text node carries the data of the element around it, `element` included.
   for (const ancestor of [...data.parentData, data].reverse()) {
-    if (
-      'element' in ancestor &&
-      isObject(ancestor.element) &&
-      ancestor.element.variant !== undefined
-    ) {
+    if (ancestor.element.variant !== undefined) {
       return data.elementsContext.variant;
     }
     if (
