@@ -4,9 +4,7 @@ export const applyHtmlAttributes = (
   element: SVGElement | HTMLElement,
   attributes: HtmlAttributes,
 ) => {
-  for (const attributeName in attributes) {
-    if (attributes[attributeName]) {
-      element.setAttribute(attributeName, attributes[attributeName]!);
-    }
+  for (const [attributeName, attributeValue] of Object.entries(attributes)) {
+    element.setAttribute(attributeName, attributeValue);
   }
 };

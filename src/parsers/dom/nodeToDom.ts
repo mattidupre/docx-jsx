@@ -1,4 +1,5 @@
 import { createStyleObject } from '@capsizecss/core';
+import { toDom } from 'hast-util-to-dom';
 import { styleObjectToString } from '../../utils/css';
 import { isValueInArray } from '../../utils/array';
 import {
@@ -18,7 +19,6 @@ import {
 import type { HtmlElementNode, HtmlNode } from '../../lib/mapHtmlToDocument';
 import { toCssPx, typographyOptionsToStyleVars } from '../../lib/styles';
 import { extendHtmlAttributes } from './extendHtmlAttributes';
-import { applyHtmlAttributes } from './applyHtmlAttributes';
 
 /**
  * The line box a paragraph resolves to, as the custom properties it reads, so
@@ -112,32 +112,42 @@ export const nodeToDom = (
       },
     } = node;
 
-    const { prefixes } = elementsContext.document!;
+    const { prefixes } = elementsContext.document;
     const { columnCount } = elementsContext.stack.columns;
 
-    const element =
-      tagName === 'svg' || parentTagNames.includes('svg')
-        ? document.createElementNS('http://www.w3.org/2000/svg', tagName)
-        : document.createElement(tagName);
-
-    applyHtmlAttributes(
-      element,
-      extendHtmlAttributes(properties, {
-        class: variant && variantNameToClassName({ prefixes }, variant),
-        style: styleObjectToString({
-          ...typographyOptionsToStyleVars({ prefixes }, contentOptions),
-          ...toLineBoxVars(
-            node,
-            fontsOption ?? elementsContext.document.fonts ?? {},
-          ),
-          ...(elementType === 'break' && {
-            // Note: Column break will not work with FF.
-            // see https://bugzilla.mozilla.org/show_bug.cgi?id=1675322
-            breakAfter: columnCount > 1 ? 'column' : 'page',
+    // hast-util-to-dom writes each hast property under its attribute name
+    // (`strokeWidth` as `stroke-width`, `ariaLabel` as `aria-label`).
+    const element = toDom(
+      {
+        type: 'element',
+        tagName,
+        properties: extendHtmlAttributes(properties, {
+          class: variant && variantNameToClassName({ prefixes }, variant),
+          style: styleObjectToString({
+            ...typographyOptionsToStyleVars({ prefixes }, contentOptions),
+            ...toLineBoxVars(
+              node,
+              fontsOption ?? elementsContext.document.fonts ?? {},
+            ),
+            ...(elementType === 'break' && {
+              // Note: Column break will not work with FF.
+              // see https://bugzilla.mozilla.org/show_bug.cgi?id=1675322
+              breakAfter: columnCount > 1 ? 'column' : 'page',
+            }),
           }),
         }),
-      }),
+        children: [],
+      },
+      {
+        namespace:
+          tagName === 'svg' || parentTagNames.includes('svg')
+            ? 'http://www.w3.org/2000/svg'
+            : undefined,
+      },
     );
+    if (!(element instanceof Element)) {
+      throw new TypeError(`Cannot create a <${tagName}> element.`);
+    }
 
     element.append(...children);
 

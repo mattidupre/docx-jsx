@@ -1,4 +1,3 @@
-import { kebabCase } from 'lodash';
 import type { HtmlAttributes } from '../../entities';
 
 /**
@@ -23,7 +22,7 @@ export const extendHtmlAttributes = (
       const attributeValue =
         thisAttributes[attributeKey as keyof HtmlAttributes];
 
-      if (!attributeValue) {
+      if (attributeValue === undefined || attributeValue === null) {
         continue;
       }
 
@@ -37,27 +36,13 @@ export const extendHtmlAttributes = (
       }
 
       if (attributeKey === 'style') {
-        targetStyles.push(attributeValue);
+        if (attributeValue) {
+          targetStyles.push(attributeValue);
+        }
         continue;
       }
 
-      if (attributeKey === 'href') {
-        targetAttributes[attributeKey] = attributeValue;
-        continue;
-      }
-
-      // TODO: Rewrite below.
-      const kebabKey = kebabCase(attributeKey) as `data-${string}`;
-      if (kebabKey.startsWith('data-')) {
-        targetAttributes[kebabKey] = attributeValue;
-        continue;
-      }
-      if (
-        typeof attributeValue === 'string' ||
-        typeof attributeValue === 'number'
-      ) {
-        targetAttributes[attributeKey] = attributeValue;
-      }
+      targetAttributes[attributeKey] = attributeValue;
     }
   }
 
