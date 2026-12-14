@@ -37,9 +37,10 @@ export type PublicFile =
 
 /**
  * Where the browser would have fetched `src` from, read from disk instead: a
- * `data:` URL, the file under `publicDirectory` (tried first, so the same
- * `src` resolves to the same file as the PDF target's request interception),
- * or an absolute path. When nothing matches, the paths that were tried.
+ * `data:` URL, the file under `publicDirectory` (tried first), or an absolute
+ * path. The PDF target's request interception reads the decoded path of each
+ * request through this function, so the same `src` resolves to the same file
+ * there. When nothing matches, the paths that were tried.
  *
  * `label` names the file in the error a malformed data URL throws.
  */
