@@ -13,7 +13,7 @@ import type { FragmentationProfile, SplitContext } from '../profile';
 import { chooseBreak, keepsTogether, wantsRepeatedHeader } from './breaks';
 import { combineMargins, trimInsetOf, trimReserveOf } from './margins';
 
-export type FillStop =
+type FillStop =
   'end' | 'full' | 'forced-page' | 'forced-column' | 'region';
 
 export type FillResult = {
