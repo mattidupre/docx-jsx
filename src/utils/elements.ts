@@ -37,12 +37,12 @@ export const getElementOuterSize = (element: HTMLElement) => {
   return {
     width:
       offsetWidth +
-      Number.parseInt(marginLeft, 10) +
-      Number.parseInt(marginRight, 10),
+      Number.parseFloat(marginLeft) +
+      Number.parseFloat(marginRight),
     height:
       offsetHeight +
-      Number.parseInt(marginTop, 10) +
-      Number.parseInt(marginBottom, 10),
+      Number.parseFloat(marginTop) +
+      Number.parseFloat(marginBottom),
   };
 };
 
@@ -57,12 +57,12 @@ export const getElementInnerSize = (element: HTMLElement) => {
   return {
     width:
       clientWidth -
-      Number.parseInt(paddingLeft, 10) -
-      Number.parseInt(paddingRight, 10),
+      Number.parseFloat(paddingLeft) -
+      Number.parseFloat(paddingRight),
     height:
       clientHeight -
-      Number.parseInt(paddingTop, 10) -
-      Number.parseInt(paddingBottom, 10),
+      Number.parseFloat(paddingTop) -
+      Number.parseFloat(paddingBottom),
   };
 };
 
