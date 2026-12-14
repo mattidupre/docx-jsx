@@ -1,19 +1,10 @@
-import type { CSSProperties, ReactNode } from 'react';
-import type { VariantName, TypographyOptions } from '../entities';
 import { InternalElement } from './InternalElement';
-import type { ExtendableProps } from './entities';
+import type { PresentationProps, SplitSideProps } from './entities';
 import { Typography } from './Typography';
 
-export type SplitProps = ExtendableProps &
-  TypographyOptions & {
+export type SplitProps = PresentationProps &
+  SplitSideProps & {
     as?: 'div';
-    variant?: VariantName;
-    left: ReactNode;
-    classNameLeft?: string;
-    styleLeft?: CSSProperties;
-    right: ReactNode;
-    classNameRight?: string;
-    styleRight?: CSSProperties;
   };
 
 export function Split({

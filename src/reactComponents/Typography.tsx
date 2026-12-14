@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react';
-import type { TagName, VariantName, TypographyOptions } from '../entities';
+import type { TagName } from '../entities';
 import { InternalElement } from './InternalElement';
-import type { ExtendableProps } from './entities';
+import type { PresentationProps } from './entities';
 
-export type TypographyProps = ExtendableProps &
-  TypographyOptions & {
-    as?: TagName;
-    variant?: VariantName;
-    children?: ReactNode;
-  };
+export type TypographyProps = PresentationProps & {
+  as?: TagName;
+  children?: ReactNode;
+};
 
 export function Typography({
   as = 'span',
