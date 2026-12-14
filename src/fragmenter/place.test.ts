@@ -4,14 +4,13 @@ import {
   unitCountOf,
   type BoundaryKind,
   type BoxSize,
-  type Checkpoint,
   type MeasuredBlock,
   type MeasuredRegion,
   type MeasuredStack,
   type PlacedPage,
   type SplitRow,
 } from './model';
-import { MASONRY_LOOKAHEAD, placePages, type PlacementInput } from './place';
+import { MASONRY_LOOKAHEAD, placePages } from './place';
 import type { FragmentationProfile } from './profile';
 import { resolveFragmentationProfile } from './profiles';
 
@@ -160,7 +159,6 @@ type StackSpec = {
 type RunOptions = {
   profile?: FragmentationOption | FragmentationProfile;
   height?: number;
-  resumeFrom?: PlacementInput['resumeFrom'];
 };
 
 const run = (stacks: ReadonlyArray<StackSpec>, options: RunOptions = {}) => {
@@ -217,7 +215,6 @@ const run = (stacks: ReadonlyArray<StackSpec>, options: RunOptions = {}) => {
         (!context.first && stack.subsequentSize) || stack.size || defaultSize
       );
     },
-    resumeFrom: options.resumeFrom,
   });
   return { ...result, measured, starts };
 };
@@ -512,27 +509,6 @@ describe('pages of another width', () => {
       { pageIndex: 1, stackIndex: 1, first: false },
       { pageIndex: 2, stackIndex: 1, first: false },
     ]);
-  });
-
-  test('resumes from a checkpoint after a measurement at another width', () => {
-    const stacks: Array<StackSpec> = [
-      {
-        blocks: [],
-        ...prose(1000),
-        size: { width: 500, height: 40 },
-        subsequentSize: { width: 250, height: 40 },
-      },
-    ];
-    const full = run(stacks);
-    const serialized: ReadonlyArray<Checkpoint> = JSON.parse(
-      JSON.stringify(full.checkpoints),
-    );
-    for (let pageIndex = 1; pageIndex < full.pages.length; pageIndex += 1) {
-      const resumed = run(stacks, { resumeFrom: serialized[pageIndex] });
-      expect(describePages(resumed.pages)).toEqual(
-        describePages(full.pages.slice(pageIndex)),
-      );
-    }
   });
 });
 
@@ -1056,26 +1032,6 @@ describe('progress', () => {
   });
 });
 
-describe('checkpoints', () => {
-  test('resuming from a page makes the same pages from there on', () => {
-    const stacks: Array<StackSpec> = [
-      { blocks: [text(25), atomic(30, { keepNext: true }), text(7)] },
-      { blocks: [text(12)], continuous: true, breakAfter: 'page' },
-      { blocks: [table(15, Array(20).fill(10))], continuous: true },
-    ];
-    const full = run(stacks);
-    expect(full.checkpoints).toHaveLength(full.pages.length);
-    // A checkpoint is plain data.
-    const serialized = JSON.parse(JSON.stringify(full.checkpoints));
-    for (let pageIndex = 1; pageIndex < full.pages.length; pageIndex += 1) {
-      const resumed = run(stacks, { resumeFrom: serialized[pageIndex] });
-      expect(describePages(resumed.pages)).toEqual(
-        describePages(full.pages.slice(pageIndex)),
-      );
-    }
-  });
-});
-
 describe('masonry', () => {
   const SEQUENTIAL: FragmentationOption = { columns: { fill: 'sequential' } };
 
@@ -1428,28 +1384,6 @@ describe('masonry', () => {
           });
         }
       }
-    }
-  });
-
-  test('resuming from a page packs the same pages and the same order from there on', () => {
-    const stacks: Array<StackSpec> = [
-      { blocks: masonry(randomUnits(7)) },
-      { blocks: [text(5)], continuous: true },
-    ];
-    const full = run(stacks);
-    expect(full.pages.length).toBeGreaterThan(2);
-    const serialized: ReadonlyArray<Checkpoint> = JSON.parse(
-      JSON.stringify(full.checkpoints),
-    );
-    for (let pageIndex = 1; pageIndex < full.pages.length; pageIndex += 1) {
-      const checkpoint = serialized[pageIndex];
-      const resumed = run(stacks, { resumeFrom: checkpoint });
-      expect(describePages(resumed.pages)).toEqual(
-        describePages(full.pages.slice(pageIndex)),
-      );
-      expect(resumed.packedOrder).toEqual(
-        full.packedOrder.slice(checkpoint.packedCount),
-      );
     }
   });
 });

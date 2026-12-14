@@ -8,7 +8,6 @@ import {
   FIT_EPSILON_PX,
   unitCountOf,
   type BoxSize,
-  type Checkpoint,
   type MeasuredBlock,
   type MeasuredRegion,
   type MeasuredStack,
@@ -16,9 +15,7 @@ import {
   type PageContext,
   type PageItem,
   type Piece,
-  type PieceRef,
   type PlacedPage,
-  type StackMeasurement,
   type Placement,
   type StartKind,
 } from './model';
@@ -55,18 +52,13 @@ export type PlacementInput = {
     stackIndex: number;
     first: boolean;
   }) => BoxSize;
-  /** A checkpoint of an earlier run over the same input to resume from. */
-  resumeFrom?: Checkpoint;
 };
 
 export type PlacementResult = {
   pages: ReadonlyArray<PlacedPage>;
-  /** The state at the start of every page, `checkpoints[i]` for page `i`. */
-  checkpoints: ReadonlyArray<Checkpoint>;
   /**
    * Every masonry unit placed, in packed order: page by page, column by
-   * column, top to bottom. A resumed run lists those of its own pages, which
-   * follow the checkpoint's `packedCount` entries of the full run's.
+   * column, top to bottom.
    */
   packedOrder: ReadonlyArray<PackedUnit>;
 };
@@ -974,23 +966,17 @@ const fillRegion = (
 const startKindBefore = (piece: Piece): StartKind =>
   piece.from === 0 && piece.block.breakBefore === 'page' ? 'break' : 'natural';
 
-/**
- * Fills pages with the measured stacks by the profile's rules, and records a
- * checkpoint at the start of every page.
- */
+/** Fills pages with the measured stacks by the profile's rules. */
 export const placePages = ({
   profile,
   stacks,
   measureStack,
   startPage,
-  resumeFrom,
 }: PlacementInput): PlacementResult => {
   const measured: Array<undefined | MeasuredStack> = [];
-  const measurements: Array<Array<StackMeasurement>> = [];
   /** Stacks whose first block opens with a forced page break. */
   const forcedStarts = new Set<number>();
   const pages: Array<PlacedPage> = [];
-  const checkpoints: Array<Checkpoint> = [];
   const packedOrder: Array<PackedUnit> = [];
 
   let queue: Array<Piece> = [];
@@ -1008,34 +994,21 @@ export const placePages = ({
       from: 0,
     }));
 
-  /** Block `index` of the stack's latest measurement, from unit `from` on. */
-  const pieceAt = (stackIndex: number, index: number, from: number): Piece => {
+  /** Block `index` of the stack's latest measurement, whole. */
+  const pieceAt = (stackIndex: number, index: number): Piece => {
     const piece = piecesOf(stackIndex)[index];
     if (!piece) {
-      throw new Error('The checkpoint does not match the measured stacks.');
+      throw new Error(
+        `Block ${index + 1} of stack ${stackIndex + 1} was never measured.`,
+      );
     }
-    return { block: piece.block, from };
-  };
-
-  const measureInto = (
-    stackIndex: number,
-    size: BoxSize,
-    continuations: ReadonlyArray<Piece>,
-  ) => {
-    measured[stackIndex] = measureStack(stackIndex, size, continuations);
-    (measurements[stackIndex] ??= []).push({
-      size,
-      continuations: continuations.map(({ block, from }) => ({
-        index: block.index,
-        from,
-      })),
-    });
+    return piece;
   };
 
   /** Measures the next stack into the queue at the size of the current page. */
   const loadStack = (size: BoxSize): Array<Piece> => {
     const stackIndex = loadedStackCount;
-    measureInto(stackIndex, size, []);
+    measured[stackIndex] = measureStack(stackIndex, size, []);
     loadedStackCount += 1;
     const stack = measured[stackIndex];
     if (pendingBreak && stack && stack.blocks.length > 0) {
@@ -1068,7 +1041,7 @@ export const placePages = ({
         .map(({ block }) => block.stackIndex),
     );
     for (const stackIndex of stale) {
-      measureInto(
+      measured[stackIndex] = measureStack(
         stackIndex,
         size,
         queue.filter(
@@ -1079,60 +1052,10 @@ export const placePages = ({
     }
     queue = queue.map((piece) =>
       stale.has(piece.block.stackIndex)
-        ? pieceAt(piece.block.stackIndex, piece.block.index, 0)
+        ? pieceAt(piece.block.stackIndex, piece.block.index)
         : piece,
     );
   };
-
-  const snapshot = (): Checkpoint => ({
-    pageIndex,
-    queue: queue.map(({ block, from }): PieceRef => ({
-      stackIndex: block.stackIndex,
-      index: block.index,
-      from,
-    })),
-    loadedStackCount,
-    measurements: measurements.map((stackMeasurements) => [
-      ...stackMeasurements,
-    ]),
-    forcedStarts: [...forcedStarts],
-    pendingBreak,
-    startKind,
-    packedCount: (resumeFrom?.packedCount ?? 0) + packedOrder.length,
-  });
-
-  if (resumeFrom) {
-    pageIndex = resumeFrom.pageIndex;
-    loadedStackCount = resumeFrom.loadedStackCount;
-    pendingBreak = resumeFrom.pendingBreak;
-    startKind = resumeFrom.startKind;
-    resumeFrom.forcedStarts.forEach((stackIndex) =>
-      forcedStarts.add(stackIndex),
-    );
-    // The stacks with content left are measured again as they were; the
-    // measurements of the others are only carried on.
-    const pending = new Set(
-      resumeFrom.queue.map(({ stackIndex }) => stackIndex),
-    );
-    resumeFrom.measurements.forEach((stackMeasurements, stackIndex) => {
-      if (!pending.has(stackIndex)) {
-        measurements[stackIndex] = [...stackMeasurements];
-        return;
-      }
-      for (const { size, continuations } of stackMeasurements) {
-        measureInto(
-          stackIndex,
-          size,
-          continuations.map(({ index, from }) =>
-            pieceAt(stackIndex, index, from),
-          ),
-        );
-      }
-    });
-    queue = resumeFrom.queue.map(({ stackIndex, index, from }) =>
-      pieceAt(stackIndex, index, from),
-    );
-  }
 
   for (;;) {
     // Who owns the page: the content that starts it, or the next stack.
@@ -1151,7 +1074,6 @@ export const placePages = ({
       pendingBreak = false;
     } else if (pendingBreak && pages.length > 0) {
       // A forced break ends the document: Word ends it with a blank page.
-      checkpoints.push(snapshot());
       pendingBreak = false;
       const lastStack = pages[pages.length - 1].stackIndex;
       const size = startPage({
@@ -1172,7 +1094,6 @@ export const placePages = ({
       break;
     }
 
-    checkpoints.push(snapshot());
     const size = startPage({ pageIndex, stackIndex, first });
     if (head) {
       remeasureFor(size);
@@ -1297,5 +1218,5 @@ export const placePages = ({
     }
   }
 
-  return { pages, checkpoints, packedOrder };
+  return { pages, packedOrder };
 };

@@ -170,16 +170,6 @@ export type MeasuredBlock = {
   trim: undefined | { lineHeight: number; capHeight: number };
 };
 
-/**
- * How a stack was measured once: at `size`, with the rest of each of the
- * `continuations` (blocks of the stack's measurement before, by index, from
- * a unit on) measured as a block of its own.
- */
-export type StackMeasurement = {
-  size: BoxSize;
-  continuations: ReadonlyArray<{ index: number; from: number }>;
-};
-
 /** One stack, measured at one content size. */
 export type MeasuredStack = {
   /** The width the stack was laid out at. */
@@ -260,34 +250,6 @@ export type PlacedPage = {
   startKind: StartKind;
   size: BoxSize;
   items: ReadonlyArray<PageItem>;
-};
-
-/** A piece of the queue by reference to the model, so it serializes. */
-export type PieceRef = { stackIndex: number; index: number; from: number };
-
-/**
- * Everything needed to make the pages from one page onwards again: the queue
- * and the rule state at the start of that page. It is plain data, so a
- * re-pagination can resume from the first page an edit changed.
- */
-export type Checkpoint = {
-  pageIndex: number;
-  queue: ReadonlyArray<PieceRef>;
-  /** How many stacks had been measured into the queue. */
-  loadedStackCount: number;
-  /** Every measurement of each loaded stack so far, in order. */
-  measurements: ReadonlyArray<ReadonlyArray<StackMeasurement>>;
-  /** Stacks whose first block opens with a forced page break. */
-  forcedStarts: ReadonlyArray<number>;
-  /** A forced break still waiting for a block to apply to. */
-  pendingBreak: boolean;
-  startKind: StartKind;
-  /**
-   * How many entries of the packed order the pages before this one made. A
-   * run resumed from here packs the rest the same way, and its packed order
-   * follows on from that many entries of the full run's.
-   */
-  packedCount: number;
 };
 
 /** What a hook knows about the box it is placing into. */
