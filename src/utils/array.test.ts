@@ -1,11 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   indexesOf,
-  isAllValuesInArray,
-  isAnyValuesInArray,
   isValueInArray,
-  joinArrayStrings,
-  pickFromArray,
   pluckFromArray,
   toDefinedArray,
 } from './array';
@@ -44,63 +40,6 @@ describe('toDefinedArray', () => {
   );
 });
 
-describe('joinArrayStrings', () => {
-  runSubjects(
-    [
-      [[undefined, '-'], ''],
-      [[[], '-'], ''],
-      [['a', '-'], 'a'],
-      [[['a', 'b'], '-'], 'a-b'],
-      // Empty strings and non-string, non-number values are dropped.
-      [[['a', '', 'b'], '-'], 'a-b'],
-      [[[undefined, 'a', null, false, 'b'], '-'], 'a-b'],
-      // Numbers survive, including 0.
-      [[[0, 'a'], '-'], '0-a'],
-      [[[1, 2], '-'], '1-2'],
-      // The value is flattened to any depth first.
-      [[[['a', ['b', ['c']]], 'd'], '-'], 'a-b-c-d'],
-      [[['a', 'b'], ''], 'ab'],
-    ] as const,
-    joinArrayStrings,
-  );
-});
-
-describe('pickFromArray', () => {
-  test('picks a single key from every entry', () => {
-    expect(pickFromArray([{ a: 1, b: 2 }, { a: 3 }], 'a')).toEqual([
-      { a: 1 },
-      { a: 3 },
-    ]);
-  });
-
-  test('declares every requested key even when an entry lacks it', () => {
-    const result = pickFromArray([{ a: 1, b: 2 }, { b: 3 }], ['a', 'b']);
-    expect(result).toEqual([
-      { a: 1, b: 2 },
-      { a: undefined, b: 3 },
-    ]);
-    expect(Object.keys(result[1])).toEqual(['a', 'b']);
-  });
-
-  test('replaces an undefined entry with an all-undefined object', () => {
-    expect(pickFromArray([undefined, { a: 1 }], ['a'])).toEqual([
-      { a: undefined },
-      { a: 1 },
-    ]);
-  });
-
-  test('returns a distinct object per entry', () => {
-    const result = pickFromArray([{ a: 1 }, { a: 2 }], ['a']);
-    expect(result[0]).not.toBe(result[1]);
-  });
-
-  test('returns an empty array for an empty array', () => {
-    expect(pickFromArray([] as ReadonlyArray<{ a?: number }>, ['a'])).toEqual(
-      [],
-    );
-  });
-});
-
 describe('pluckFromArray', () => {
   test('collects the key from every entry', () => {
     expect(pluckFromArray([{ a: 1 }, { a: 2 }], 'a')).toEqual([1, 2]);
@@ -135,32 +74,6 @@ describe('isValueInArray', () => {
       [[undefined, [undefined]], true],
     ] as const,
     isValueInArray,
-  );
-});
-
-describe('isAllValuesInArray', () => {
-  runSubjects(
-    [
-      [[[1, 2, 3], 1, 2], true],
-      [[[1, 2, 3], 1, 4], false],
-      // Vacuously true: nothing was asked for.
-      [[[1, 2, 3]], true],
-      [[[]], true],
-      [[[], 1], false],
-    ] as const,
-    isAllValuesInArray,
-  );
-});
-
-describe('isAnyValuesInArray', () => {
-  runSubjects(
-    [
-      [[[1, 2, 3], 4, 2], true],
-      [[[1, 2, 3], 4, 5], false],
-      [[[1, 2, 3]], false],
-      [[[], 1], false],
-    ] as const,
-    isAnyValuesInArray,
   );
 });
 

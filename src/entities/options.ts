@@ -13,8 +13,6 @@ import type { FontsConfig } from './fonts';
 import type { FragmentationOption } from './fragmentation';
 import type { UnitsSize } from './units';
 
-export const APP_NAME = 'Matti Docs';
-
 export const PACKAGE_NAME: Lowercase<string> = 'matti-docs';
 
 export const DEFAULT_PREFIX: Lowercase<string> = PACKAGE_NAME;

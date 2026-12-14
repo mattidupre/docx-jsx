@@ -6,36 +6,6 @@ import { type TypographyOptions, typographyOptionsToFlat } from './typography';
 
 export type FontFamily = string;
 
-// const FONT_FAMILY_FALLBACKS = [
-//   'serif',
-//   'sans-serif',
-//   'monospace',
-//   // 'cursive',
-//   // 'fantasy',
-//   // 'system-ui',
-//   // 'ui-serif',
-//   // 'ui-sans-serif',
-//   // 'ui-monospace',
-//   // 'ui-rounded',
-//   // 'math',
-//   // 'emoji',
-//   // 'fangsong' // (Chinese)
-// ] as const;
-
-// type FontFamilyFallback = (typeof FONT_FAMILY_FALLBACKS)[number];
-
-// const FONT_FAMILY_FALLBACKS_MS_OFFICE = {
-//   serif: 'Cambria',
-//   'sans-serif': 'Calibri',
-//   monospace: 'Courier New',
-// } as const satisfies {
-//   [K in FontFamilyFallback]: keyof {
-//     [F in keyof FontsMsOffice as [FontsMsOffice[F]['type']] extends [K]
-//       ? F
-//       : never]: never;
-//   };
-// };
-
 type FontFormat =
   | 'collection'
   | 'embedded-opentype'

@@ -86,13 +86,6 @@ type TypographyOptionsCustomFlat = {
   textBoxTrim: 'none' | 'both';
 };
 
-// const DEFAULT_TYPOGRAPHY_CUSTOM_OPTIONS: Required<TypographyOptionsCustomFlat> =
-//   {
-//     highlightColor: '#ffff00',
-//     superScript: false, // TODO: Infer these in Docx based on parentTags.
-//     subScript: false, // TODO: Infer these in Docx based on parentTags.
-//   };
-
 export type TypographyOptionsFlat = TypographyOptionsCssFlat &
   TypographyOptionsCustomFlat;
 
@@ -112,11 +105,6 @@ export const typographyOptionsToFlat = <TOptions extends TypographyOptions>(
   mapValues(options, (value) =>
     toDefinedArray(value).pop(),
   ) as TOptions extends TypographyOptionsFromFlat<infer T> ? T : never;
-
-// export const DEFAULT_TYPOGRAPHY_OPTIONS: Required<TypographyOptions> = {
-//   ...DEFAULT_TYPOGRAPHY_CSS_OPTIONS,
-//   ...DEFAULT_TYPOGRAPHY_CUSTOM_OPTIONS,
-// };
 
 /**
  * The two options that set the same size: whichever is assigned later wins,

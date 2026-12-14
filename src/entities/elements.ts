@@ -221,8 +221,6 @@ export type ElementData<
     }
   : never;
 
-export type ContentElementOptions = TypographyOptions; // TODO: Rename to typography
-
 /**
  * `undefined` rather than a falsy value, so that `variant: ''` is left out
  * exactly as it was before the attribute names moved into a handle.
