@@ -79,16 +79,6 @@ const ALIGN_MARGINS = {
   right: { marginLeft: 'auto', marginRight: 0 },
 } as const satisfies Record<TableAlign, Record<string, string | number>>;
 
-/**
- * CSS names the middle of a cell `middle`, OOXML names it `center`, and both
- * targets have to be told the same thing.
- */
-const VERTICAL_ALIGN_CSS = {
-  top: 'top',
-  middle: 'middle',
-  bottom: 'bottom',
-} as const satisfies Record<TableVerticalAlign, string>;
-
 const toBordersConfig = (
   borders: undefined | boolean | TableBorders,
 ): false | TableBordersConfig => {
@@ -456,9 +446,7 @@ export function TableCell({
         // On the cell as well as on the row, for a browser's own fragmentation,
         // which looks for it on the box it is breaking inside.
         ...(keepTogether && { breakInside: 'avoid' }),
-        ...(verticalAlign && {
-          verticalAlign: VERTICAL_ALIGN_CSS[verticalAlign],
-        }),
+        ...(verticalAlign && { verticalAlign }),
         ...(background && { backgroundColor: background }),
         // A cell's own width wins over the share of the grid it would take.
         ...(width === undefined

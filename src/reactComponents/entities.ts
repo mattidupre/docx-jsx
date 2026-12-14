@@ -3,8 +3,6 @@ import type { Except } from 'type-fest';
 import type {
   DocumentConfig,
   StackConfig,
-  TypographyOptions,
-  VariantName,
   Variants,
   DocumentType,
   PrefixesConfig,
@@ -13,10 +11,6 @@ import type {
 export type ExtendableProps = {
   className?: string;
   style?: CSSProperties;
-};
-
-export type ContentProps = TypographyOptions & {
-  variant: VariantName;
 };
 
 export type ReactContentContextValue<T extends Variants = Variants> = {

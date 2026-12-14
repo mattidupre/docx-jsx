@@ -7,8 +7,6 @@ type BreakAvoidProps = {
   children: ReactNode;
 };
 
-// TODO: Accept class name
-
 export function BreakAvoid({ className, after, children }: BreakAvoidProps) {
   return (
     <InternalElement

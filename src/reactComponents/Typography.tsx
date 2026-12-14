@@ -10,9 +10,6 @@ export type TypographyProps = ExtendableProps &
     children?: ReactNode;
   };
 
-// TODO: If not within a <Document> or if target is web:
-// do not encode data set CSS variables on element
-
 export function Typography({
   as = 'span',
   variant,

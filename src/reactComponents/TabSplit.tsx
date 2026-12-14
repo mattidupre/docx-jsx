@@ -17,9 +17,6 @@ export type TabSplitProps = ExtendableProps &
     styleRight?: CSSProperties;
   };
 
-// TODO: If not within a <Document> or if target is web:
-// do not encode data set CSS variables on element
-
 export function TabSplit({
   as = 'p',
   variant,
