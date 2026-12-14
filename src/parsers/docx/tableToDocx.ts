@@ -2,10 +2,8 @@ import {
   AlignmentType,
   BorderStyle,
   HeightRule,
-  type IParagraphPropertiesOptions,
   type ITableBordersOptions,
   type ITableWidthProperties,
-  type FileChild,
   ShadingType,
   type Table,
   TableLayoutType,
@@ -18,18 +16,17 @@ import type {
   ConfigByElementType,
   ElementData,
   ElementType,
-  FontsConfig,
   TableAlign,
   TableBorderStyle,
   TableBordersConfig,
   TableVerticalAlign,
   UnitsSize,
 } from '../../entities';
-import { isElementOfType } from '../../entities';
 import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
+import { isObject } from '../../utils/utilities';
 import { toBorderWidthEighths, toWholeTwip } from './entities';
 import { toDocxColor } from './toDocxColor';
-import { parseParagraphOptions } from './typographyOptionsToDocx';
+import { toCellChildren } from './paragraphToDocx';
 import { RepeaterTableCell, type RepeaterFactory } from './repeaterToDocx';
 
 /**
@@ -38,7 +35,7 @@ import { RepeaterTableCell, type RepeaterFactory } from './repeaterToDocx';
  */
 const PERCENT = 100;
 
-const DOCX_TABLE_ALIGNMENT = {
+export const DOCX_TABLE_ALIGNMENT = {
   left: AlignmentType.LEFT,
   center: AlignmentType.CENTER,
   right: AlignmentType.RIGHT,
@@ -86,6 +83,8 @@ const toTableBorders = (
   };
 };
 
+export const TABLE_BORDERS_RESET = toTableBorders(false);
+
 const toWidthOption = (width: number | UnitsSize): ITableWidthProperties =>
   typeof width === 'number'
     ? { size: width, type: WidthType.PERCENTAGE }
@@ -100,6 +99,16 @@ type ElementNodeOf<TElementType extends ElementType> = Omit<
   };
 };
 
+/** Whether `value` is a node that `htmlToDocx` passed through as mapped. */
+export const isElementNodeOfType = <TElementType extends ElementType>(
+  value: unknown,
+  elementType: TElementType,
+): value is ElementNodeOf<TElementType> => {
+  const element =
+    isObject(value) && isObject(value.data) ? value.data.element : undefined;
+  return isObject(element) && element.elementType === elementType;
+};
+
 /**
  * The children of a node that are elements of `elementType`.
  *
@@ -112,19 +121,8 @@ const selectElementNodes = <TElementType extends ElementType>(
   children: ReadonlyArray<unknown>,
   elementType: TElementType,
 ): ReadonlyArray<ElementNodeOf<TElementType>> =>
-  children.filter((child): child is ElementNodeOf<TElementType> => {
-    const element = (child as undefined | Partial<HtmlElementNode>)?.data
-      ?.element;
-    return !!element && isElementOfType(element, elementType);
-  });
-
-const sumColumnSpans = (
-  cellNodes: ReadonlyArray<ElementNodeOf<'tableCell'>>,
-): number =>
-  cellNodes.reduce(
-    (total, cellNode) =>
-      total + Math.max(cellNode.data.element.elementOptions.colSpan ?? 1, 1),
-    0,
+  children.filter((child): child is ElementNodeOf<TElementType> =>
+    isElementNodeOfType(child, elementType),
   );
 
 /**
@@ -157,28 +155,13 @@ const toColumnWidthsTwip = (
   return (columnWidths as ReadonlyArray<UnitsSize>).map(toWholeTwip);
 };
 
-/**
- * Builds the blocks of one cell. A `w:tc` without a block-level child makes
- * the document unreadable, so bare runs are gathered into a paragraph of their
- * own; `htmlToDocx` owns that rule for every container it fills.
- */
-export type TableCellChildren = (
-  children: ReadonlyArray<unknown>,
-  options: {
-    paragraphOptions?: IParagraphPropertiesOptions;
-    keepLines: boolean;
-  },
-) => ReadonlyArray<FileChild>;
-
-export type TableToDocxOptions = {
-  fonts: FontsConfig;
+type TableToDocxOptions = {
   /** The width of one line of text, in twips: the page or column text width. */
   contentWidthTwip: number;
   /** The table sits inside a `BreakAvoid`. */
   keepChildrenTogether: boolean;
   /** The document's fragmentation rules for tables. */
   tableRules: FragmentationRules['tables'];
-  toCellChildren: TableCellChildren;
   repeaters: RepeaterFactory;
 };
 
@@ -200,11 +183,9 @@ export const tableToDocx = (
     repeatHeader,
   }: ConfigByElementType['table'],
   {
-    fonts,
     contentWidthTwip,
     keepChildrenTogether,
     tableRules,
-    toCellChildren,
     repeaters,
   }: TableToDocxOptions,
 ): Table | ReadonlyArray<never> => {
@@ -241,10 +222,30 @@ export const tableToDocx = (
     }
   }
 
-  const columnCount = Math.max(
-    columnWidths?.length ?? 0,
-    ...cellNodesByRow.map(sumColumnSpans),
-  );
+  // The grid column each cell starts at. A cell spanning rows occupies its
+  // columns in the rows below, whose cells start after it, as in the browser.
+  let columnCount = columnWidths?.length ?? 0;
+  const remainingRows: Array<number> = [];
+  const cellColumnsByRow = cellNodesByRow.map((cellNodes) => {
+    const occupied = remainingRows.map((count) => count > 0);
+    remainingRows.forEach((count, column) => {
+      remainingRows[column] = count - 1;
+    });
+    let columnIndex = 0;
+    return cellNodes.map((cellNode) => {
+      const { colSpan, rowSpan } = cellNode.data.element.elementOptions;
+      while (occupied[columnIndex]) {
+        columnIndex += 1;
+      }
+      const start = columnIndex;
+      columnIndex += Math.max(colSpan ?? 1, 1);
+      columnCount = Math.max(columnCount, columnIndex);
+      for (let column = start; column < columnIndex; column += 1) {
+        remainingRows[column] = Math.max(rowSpan ?? 1, 1) - 1;
+      }
+      return start;
+    });
+  });
 
   const tableWidthTwip =
     typeof width === 'number'
@@ -263,8 +264,7 @@ export const tableToDocx = (
       elementOptions: { header, keepTogether, height },
     } = rowNode.data.element;
 
-    let columnIndex = 0;
-    const cells = cellNodesByRow[rowIndex].map((cellNode) => {
+    const cells = cellNodesByRow[rowIndex].map((cellNode, cellIndex) => {
       const {
         elementOptions: {
           colSpan,
@@ -275,12 +275,12 @@ export const tableToDocx = (
         },
       } = cellNode.data.element;
       const span = Math.max(colSpan ?? 1, 1);
+      const columnIndex = cellColumnsByRow[rowIndex][cellIndex];
       // A cell is as wide as the columns it covers, which is what the browser
       // gives it under `table-layout: fixed`.
       const spannedWidthTwip = columnWidthsTwip
         .slice(columnIndex, columnIndex + span)
         .reduce((total, columnWidth) => total + columnWidth, 0);
-      columnIndex += span;
 
       return new RepeaterTableCell({
         ...(span > 1 && { columnSpan: span }),
@@ -303,12 +303,6 @@ export const tableToDocx = (
             : toWidthOption(cellWidth),
         children: [
           ...toCellChildren(cellNode.children, {
-            // A cell's own typography -- and the row's, which it inherits --
-            // reaches Word as the properties of the paragraphs inside it.
-            paragraphOptions: parseParagraphOptions(
-              fonts,
-              cellNode.data.elementsContext.contentOptions,
-            ),
             keepLines: keepChildrenTogether,
           }),
         ],

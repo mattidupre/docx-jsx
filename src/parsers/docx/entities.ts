@@ -1,6 +1,6 @@
 import { convertUnits, type UnitsSize } from '../../entities';
 
-const TWIP_PER_PT = 20;
+export const TWIP_PER_PT = 20;
 
 /**
  * The unit OOXML counts font sizes in (half-points) and, through
@@ -32,7 +32,7 @@ export const toWholeTwip = (value: UnitsSize): number =>
  * the document asked for is never rounded away to nothing, so the floor is one
  * eighth rather than zero, which is how a border is switched off.
  */
-const BORDER_WIDTH_EIGHTHS_PER_PT = 8;
+export const BORDER_WIDTH_EIGHTHS_PER_PT = 8;
 const BORDER_WIDTH_EIGHTHS_MAX = 96;
 
 export const toBorderWidthEighths = (value: UnitsSize): number =>

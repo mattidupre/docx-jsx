@@ -102,16 +102,23 @@ export const inlineSectionBreaks = (documentXml: string): string => {
 /**
  * Word applies a two-line widow and orphan rule to a document that never
  * mentions it, but only as an implicit default. `docx` types no
- * `widowControl` for the document defaults, so it is written into the empty
+ * `widowControl` for the document defaults, so it is written into
  * `w:pPrDefault` here, on or off, to keep the rule from depending on one.
+ * Default typography leaves only a `w:spacing` there, which comes after
+ * `w:widowControl`; a default that already holds the rule is left alone.
  */
-export const writeWidowControl = (stylesXml: string, on = true): string =>
-  stylesXml.replace(
-    /<w:pPrDefault\/>|<w:pPrDefault><w:pPr\/><\/w:pPrDefault>/,
-    `<w:pPrDefault><w:pPr>${
-      on ? '<w:widowControl/>' : '<w:widowControl w:val="0"/>'
-    }</w:pPr></w:pPrDefault>`,
-  );
+export const writeWidowControl = (stylesXml: string, on: boolean): string => {
+  const element = on ? '<w:widowControl/>' : '<w:widowControl w:val="0"/>';
+  return stylesXml
+    .replace(
+      /<w:pPrDefault\/>|<w:pPrDefault><w:pPr\/><\/w:pPrDefault>/,
+      `<w:pPrDefault><w:pPr>${element}</w:pPr></w:pPrDefault>`,
+    )
+    .replace(
+      /<w:pPrDefault><w:pPr>(?!<w:widowControl)/,
+      `<w:pPrDefault><w:pPr>${element}`,
+    );
+};
 
 /**
  * Word adds space after and space before together when HTML paragraph auto

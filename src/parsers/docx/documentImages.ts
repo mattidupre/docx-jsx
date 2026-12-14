@@ -1,6 +1,11 @@
-import { decodeElementData, isElementOfType } from '../../entities';
+import {
+  type UnitsSize,
+  decodeElementData,
+  isElementOfType,
+} from '../../entities';
 import { mapHtml } from '../../utils/mapHtml/mapHtml';
 import { readPublicFile } from '../../lib/publicFiles';
+import { toPx } from './entities';
 
 /**
  * The raster formats `docx` can write into `word/media`. An SVG needs a
@@ -197,4 +202,49 @@ export const resolveDocumentImages = async (
     }),
   );
   return new Map(entries);
+};
+
+/**
+ * The size to draw a picture at, in the CSS pixels `docx` measures a
+ * transformation in. Only one of `width`/`height` has to be given: the other is
+ * derived from the aspect ratio in the file's own header, which is what the
+ * browser does with the `auto` axis.
+ */
+export const toImageTransformation = (
+  src: string,
+  { intrinsicWidth, intrinsicHeight }: DocumentImage,
+  { width, height }: { width?: UnitsSize; height?: UnitsSize },
+) => {
+  const widthPx = width === undefined ? undefined : toPx(width);
+  const heightPx = height === undefined ? undefined : toPx(height);
+
+  if (widthPx !== undefined && heightPx !== undefined) {
+    return { width: Math.round(widthPx), height: Math.round(heightPx) };
+  }
+
+  if (widthPx === undefined && heightPx === undefined) {
+    throw new TypeError(
+      `The image "${src}" must be given a width, a height, or both.`,
+    );
+  }
+
+  if (!intrinsicWidth || !intrinsicHeight) {
+    throw new TypeError(
+      `The intrinsic size of the image "${src}" could not be read from its header, so it must be given both a width and a height.`,
+    );
+  }
+
+  const aspectRatio = intrinsicWidth / intrinsicHeight;
+
+  if (widthPx !== undefined) {
+    return {
+      width: Math.round(widthPx),
+      height: Math.round(widthPx / aspectRatio),
+    };
+  }
+
+  return {
+    width: Math.round((heightPx ?? 0) * aspectRatio),
+    height: Math.round(heightPx ?? 0),
+  };
 };

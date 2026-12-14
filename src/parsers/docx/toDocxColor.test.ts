@@ -84,6 +84,7 @@ describe('toDocxColor values', () => {
   const ALPHA_SUBJECTS = [
     ['rgba(255, 0, 0, 0.5)', 'ff0000'],
     ['#ff000080', 'ff0000'],
+    ['#ff00', 'ffff00'],
   ] as const;
 
   for (const [input, expected] of ALPHA_SUBJECTS) {
@@ -98,7 +99,7 @@ describe('toDocxColor values', () => {
     });
   }
 
-  for (const input of ['notacolor', '#ff00', 'rgb(1, 2)'] as const) {
+  for (const input of ['notacolor', 'rgb(1, 2)'] as const) {
     test(`(${JSON.stringify(input)}) throws`, () => {
       expect(() => toDocxColor(input)).toThrow();
     });
