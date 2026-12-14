@@ -152,25 +152,44 @@ const BUILT_IN_RULES: Record<FragmentationProfileName, FragmentationRules> = {
 };
 
 /**
- * Lays `overrides` over `rules` one group at a time, so an override names
- * only the knobs it changes.
+ * Lays `overrides` over `rules` one knob at a time, so an override names only
+ * the knobs it changes, and a knob it leaves `undefined` keeps the rule.
  */
 const mergeFragmentationRules = (
   rules: FragmentationRules,
-  overrides: Exclude<FragmentationOption, string>,
+  {
+    margins,
+    lines,
+    tables,
+    columns,
+    trim,
+  }: Exclude<FragmentationOption, string>,
 ): FragmentationRules => ({
   margins: {
-    ...rules.margins,
-    ...overrides.margins,
+    adjacent: margins?.adjacent ?? rules.margins.adjacent,
     keepAtTop: {
-      ...rules.margins.keepAtTop,
-      ...overrides.margins?.keepAtTop,
+      stack: margins?.keepAtTop?.stack ?? rules.margins.keepAtTop.stack,
+      break: margins?.keepAtTop?.break ?? rules.margins.keepAtTop.break,
+      natural: margins?.keepAtTop?.natural ?? rules.margins.keepAtTop.natural,
+      column: margins?.keepAtTop?.column ?? rules.margins.keepAtTop.column,
     },
   },
-  lines: { ...rules.lines, ...overrides.lines },
-  tables: { ...rules.tables, ...overrides.tables },
-  columns: { ...rules.columns, ...overrides.columns },
-  trim: { ...rules.trim, ...overrides.trim },
+  lines: {
+    orphans: lines?.orphans ?? rules.lines.orphans,
+    widows: lines?.widows ?? rules.lines.widows,
+  },
+  tables: {
+    splitRows: tables?.splitRows ?? rules.tables.splitRows,
+    repeatHeader: tables?.repeatHeader ?? rules.tables.repeatHeader,
+  },
+  columns: {
+    fill: columns?.fill ?? rules.columns.fill,
+    endBeforePage: columns?.endBeforePage ?? rules.columns.endBeforePage,
+  },
+  trim: {
+    insetAtTop: trim?.insetAtTop ?? rules.trim.insetAtTop,
+    reserveAtBottom: trim?.reserveAtBottom ?? rules.trim.reserveAtBottom,
+  },
 });
 
 /** The name of the built-in profile an option starts from. */

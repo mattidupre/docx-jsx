@@ -282,6 +282,13 @@ describe('widows and orphans', () => {
     ]);
   });
 
+  test('keeps the base rule for a knob an override leaves undefined', () => {
+    const { pages } = run([{ blocks: [atomic(80), text(3)] }], {
+      profile: { lines: { orphans: undefined, widows: undefined } },
+    });
+    expect(describePages(pages)).toEqual([['0.0[0-1]'], ['0.1[0-3]']]);
+  });
+
   test('fails open when a paragraph is alone on a page', () => {
     // Twelve lines kept together cannot fit any page, so they split anyway.
     const { pages } = run([{ blocks: [text(12, { keepLines: true })] }]);
