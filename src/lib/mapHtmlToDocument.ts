@@ -235,7 +235,7 @@ export const mapHtmlToDocument = <TContent>(
             'Repeater items cannot contain Stack sections. Repeat content inside a Stack instead.',
           );
         }
-        if (!isChildOfElementType(parentElementTypes, 'document')) {
+        if (parentElementTypes.at(-1) !== 'document') {
           throw new TypeError('Stack must be a child of document.');
         }
 
@@ -599,7 +599,6 @@ export const mapHtmlToDocument = <TContent>(
   }) as ReadonlyArray<DocumentElement<TContent>>;
 
   if (documents.length > 1) {
-    console.debug(documents);
     throw new Error('Expected no more than one document.');
   }
 
