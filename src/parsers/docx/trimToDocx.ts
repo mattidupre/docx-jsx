@@ -1,3 +1,4 @@
+import type { FileChild } from 'docx';
 import {
   type FragmentationRules,
   isTrimmedLineBox,
@@ -30,9 +31,9 @@ const TRIM_SPACING_EPSILON_TWIP = 0.5;
  * `word` profile), so it goes unreported.
  */
 export const compensateTrimmedSpacing = (
-  blocks: ReadonlyArray<unknown>,
+  blocks: ReadonlyArray<FileChild>,
   adjacent: FragmentationRules['margins']['adjacent'],
-): Array<unknown> => {
+): Array<FileChild> => {
   const result = [...blocks];
   const START = { index: undefined, trimmed: false, below: 0, after: 0 };
   let previous: {
@@ -106,8 +107,8 @@ export const compensateTrimmedSpacing = (
  * that ends its page moves nothing on that page, so it is written as 0.
  */
 export const withoutTrailingSpaceAfter = (
-  blocks: ReadonlyArray<unknown>,
-): Array<unknown> => {
+  blocks: ReadonlyArray<FileChild>,
+): Array<FileChild> => {
   const result = [...blocks];
   const last = result.at(-1);
   if (last instanceof Paragraph) {

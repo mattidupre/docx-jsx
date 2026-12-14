@@ -1,7 +1,8 @@
 import {
+  type FileChild,
   type ISectionOptions,
-  type Header,
-  type Footer,
+  Header,
+  Footer,
   SectionType,
   TextRun,
 } from 'docx';
@@ -14,6 +15,7 @@ import type {
 } from '../../entities';
 import { toWholeTwip } from './entities';
 import type { EmbeddedFont } from './fontsToDocx';
+import type { MasonryContent } from './masonryToDocx';
 import { Paragraph } from './paragraphToDocx';
 import type { PackedDocxPatches } from './patchPackedDocx';
 import { transformRepeatingBlocks } from './repeaterToDocx';
@@ -60,6 +62,12 @@ export const toContentWidthTwip = ({
   );
 };
 
+/**
+ * What a header, a footer and the content of a stack map to: masonry content
+ * until its units are packed into blocks.
+ */
+export type DocxContent = Header | Footer | Array<FileChild> | MasonryContent;
+
 const isSameMargin = (a: PageMargin, b: PageMargin) =>
   a.top === b.top &&
   a.right === b.right &&
@@ -71,7 +79,7 @@ const isSameMargin = (a: PageMargin, b: PageMargin) =>
  * a stack of balanced columns the section that ends them.
  */
 export const stacksToSections = (
-  stacks: ReadonlyArray<StackElement<unknown>>,
+  stacks: ReadonlyArray<StackElement<DocxContent>>,
   { size, rules }: { size: PageSize; rules: FragmentationRules },
 ): Array<ISectionOptions> => {
   // Whether a column stack's trailing section break is carried by the first
@@ -102,21 +110,16 @@ export const stacksToSections = (
       index,
     ) => {
       const currentSections: Array<ISectionOptions> = [];
-      const compensated = Array.isArray(content)
-        ? transformRepeatingBlocks(content, (blocks) =>
-            compensateTrimmedSpacing(blocks, rules.margins.adjacent),
-          )
-        : content;
+      const compensated = transformRepeatingBlocks(
+        Array.isArray(content) ? content : [],
+        (blocks) => compensateTrimmedSpacing(blocks, rules.margins.adjacent),
+      );
       const blocks =
-        Array.isArray(compensated) &&
-        index < stacks.length - 1 &&
-        !stacks[index + 1].continuous
+        index < stacks.length - 1 && !stacks[index + 1].continuous
           ? transformRepeatingBlocks(compensated, withoutTrailingSpaceAfter)
           : compensated;
       const children =
-        startsWithPageBreak[index] &&
-        Array.isArray(blocks) &&
-        blocks[0] instanceof Paragraph
+        startsWithPageBreak[index] && blocks[0] instanceof Paragraph
           ? [
               Paragraph.clone(blocks[0], { pageBreakBefore: true }),
               ...blocks.slice(1),
@@ -140,14 +143,26 @@ export const stacksToSections = (
           }),
         },
         headers: {
-          first: layouts.first.header as Header,
-          default: layouts.subsequent.header as Header,
+          first:
+            layouts.first.header instanceof Header
+              ? layouts.first.header
+              : undefined,
+          default:
+            layouts.subsequent.header instanceof Header
+              ? layouts.subsequent.header
+              : undefined,
         },
         footers: {
-          first: layouts.first.footer as Footer,
-          default: layouts.subsequent.footer as Footer,
+          first:
+            layouts.first.footer instanceof Footer
+              ? layouts.first.footer
+              : undefined,
+          default:
+            layouts.subsequent.footer instanceof Footer
+              ? layouts.subsequent.footer
+              : undefined,
         },
-        children: children as ISectionOptions['children'],
+        children,
       } satisfies ISectionOptions);
 
       // Word balances columns only when they end at a continuous section

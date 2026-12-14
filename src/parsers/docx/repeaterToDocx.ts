@@ -148,12 +148,14 @@ export const createRepeaterFooter = (children: ReadonlyArray<FileChild>) =>
   new Footer({ children: headerChildren(children) });
 
 /** Apply paragraph spacing across transparent controls while keeping their IDs and structure. */
-export const transformRepeatingBlocks = (
-  blocks: ReadonlyArray<unknown>,
-  transform: (blocks: ReadonlyArray<unknown>) => Array<unknown>,
-): Array<unknown> => {
-  const leaves: Array<unknown> = [];
-  const flatten = (nodes: ReadonlyArray<unknown>) => {
+export const transformRepeatingBlocks = <TBlock>(
+  blocks: ReadonlyArray<TBlock | FileChild>,
+  transform: (
+    blocks: ReadonlyArray<TBlock | FileChild>,
+  ) => Array<TBlock | FileChild>,
+): Array<TBlock | FileChild> => {
+  const leaves: Array<TBlock | FileChild> = [];
+  const flatten = (nodes: ReadonlyArray<TBlock | FileChild>) => {
     for (const node of nodes) {
       if (node instanceof RepeatingBlock) flatten(node.children);
       else leaves.push(node);
@@ -162,7 +164,9 @@ export const transformRepeatingBlocks = (
   flatten(blocks);
   const transformed = transform(leaves);
   let index = 0;
-  const restore = (nodes: ReadonlyArray<unknown>): Array<unknown> =>
+  const restore = (
+    nodes: ReadonlyArray<TBlock | FileChild>,
+  ): Array<TBlock | FileChild> =>
     nodes.map((node) => {
       if (!(node instanceof RepeatingBlock)) return transformed[index++];
       const children = restore(node.children);

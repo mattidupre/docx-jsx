@@ -30,6 +30,7 @@ import {
 } from '../../entities';
 import { resolveDocumentFontFiles } from '../../lib/documentFonts';
 import { type HtmlNode, mapHtmlToDocument } from '../../lib/mapHtmlToDocument';
+import { isKeyOf } from '../../utils/object';
 import type { FragmentationLayout } from '../../fragmenter/model';
 import type {
   ElementType,
@@ -81,6 +82,7 @@ import {
 import { linkToDocx } from './linkToDocx';
 import { gridToDocx, splitToDocx } from './gridToDocx';
 import {
+  type DocxContent,
   stacksToSections,
   toContentWidthTwip,
   toPackedDocxPatches,
@@ -732,13 +734,13 @@ const createDocx = async (
         );
       }
 
-      if (node.tagName in DOCX_HEADING) {
+      if (isKeyOf(node.tagName, DOCX_HEADING)) {
         return createTextParagraph(blockParagraphOptions(), {
           // `heading` is only a shorthand for a built-in style id and `w:pPr`
           // holds at most one `w:pStyle`: an explicit variant wins over the tag.
           style:
             variantNameToParagraphStyleId(elementsContext.variant) ??
-            DOCX_HEADING[node.tagName as keyof typeof DOCX_HEADING],
+            DOCX_HEADING[node.tagName],
         });
       }
 
@@ -785,7 +787,7 @@ const createDocx = async (
     return node.children;
   };
 
-  const mappedDocument = mapHtmlToDocument(html, (node) => {
+  const mappedDocument = mapHtmlToDocument<DocxContent>(html, (node) => {
     const parsed = parseNode(node);
     // Every unit child of a masonry stack is one unit the packing moves; any
     // other child (a Break) is left out of the stack's content.

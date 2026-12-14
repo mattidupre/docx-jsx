@@ -23,8 +23,8 @@ import type {
   TableVerticalAlign,
   UnitsSize,
 } from '../../entities';
-import { isElementOfType } from '../../entities';
 import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
+import { isObject } from '../../utils/utilities';
 import { toBorderWidthEighths, toWholeTwip } from './entities';
 import { toDocxColor } from './toDocxColor';
 import { parseParagraphOptions } from './typographyOptionsToDocx';
@@ -101,6 +101,16 @@ type ElementNodeOf<TElementType extends ElementType> = Omit<
   };
 };
 
+/** Whether `value` is a node that `htmlToDocx` passed through as mapped. */
+export const isElementNodeOfType = <TElementType extends ElementType>(
+  value: unknown,
+  elementType: TElementType,
+): value is ElementNodeOf<TElementType> => {
+  const element =
+    isObject(value) && isObject(value.data) ? value.data.element : undefined;
+  return isObject(element) && element.elementType === elementType;
+};
+
 /**
  * The children of a node that are elements of `elementType`.
  *
@@ -113,11 +123,9 @@ const selectElementNodes = <TElementType extends ElementType>(
   children: ReadonlyArray<unknown>,
   elementType: TElementType,
 ): ReadonlyArray<ElementNodeOf<TElementType>> =>
-  children.filter((child): child is ElementNodeOf<TElementType> => {
-    const element = (child as undefined | Partial<HtmlElementNode>)?.data
-      ?.element;
-    return !!element && isElementOfType(element, elementType);
-  });
+  children.filter((child): child is ElementNodeOf<TElementType> =>
+    isElementNodeOfType(child, elementType),
+  );
 
 const sumColumnSpans = (
   cellNodes: ReadonlyArray<ElementNodeOf<'tableCell'>>,

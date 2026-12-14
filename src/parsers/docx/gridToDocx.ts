@@ -6,16 +6,12 @@ import {
   WidthType,
 } from 'docx';
 import { range } from 'lodash';
-import type {
-  ConfigByElementType,
-  ElementData,
-  UnitsSize,
-} from '../../entities';
+import type { ConfigByElementType, UnitsSize } from '../../entities';
 import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
 import { toWholeTwip } from './entities';
 import { toCellChildren } from './paragraphToDocx';
 import { RepeaterTableCell } from './repeaterToDocx';
-import { TABLE_BORDERS_RESET } from './tableToDocx';
+import { TABLE_BORDERS_RESET, isElementNodeOfType } from './tableToDocx';
 
 /**
  * `Split` renders its two sides with this gap between them; the DOCX table
@@ -106,13 +102,18 @@ export const gridToDocx = (
   };
 
   for (let i = 0; i < node.children.length; i += 1) {
+    const item = node.children[i];
+    if (!isElementNodeOfType(item, 'gridItem')) {
+      throw new TypeError('A Grid can only hold GridItem elements.');
+    }
     const {
-      data: { element },
+      data: {
+        element: {
+          elementOptions: { size },
+        },
+      },
       children,
-    } = node.children[i] as HtmlElementNode;
-    const {
-      elementOptions: { size },
-    } = element as ElementData<'gridItem'>;
+    } = item;
     // Matches `clampItemSize` in `Grid.tsx`: an item wider than the grid
     // gets a row of its own rather than a cell range no table can hold.
     const span = Math.min(Math.max(Math.round(size), 1), columnCount);
