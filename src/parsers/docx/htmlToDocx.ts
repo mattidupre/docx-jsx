@@ -294,14 +294,28 @@ const createDocx = async (
     const { contentOptions } = elementsContext;
 
     // What a run inherits from its style and the document's defaults, which
-    // a `capHeight` of its own is measured in.
-    const inheritedTypography = assignTypographyOptions(
-      {},
-      elementsContext.document.defaultTypography,
-      elementsContext.variant === undefined
-        ? undefined
-        : elementsContext.document.variants[elementsContext.variant],
+    // a `capHeight` of its own is measured in. Inside a paragraph tag that is
+    // everything the tag gives its text, as in CSS: a heading's weight picks
+    // the face of a run in it.
+    const blockTagName = node.data.parentTagNames.findLast((tagName) =>
+      isValueInArray(tagName, PARAGRAPH_TAG_NAMES),
     );
+    const inheritedTypography =
+      blockTagName === undefined
+        ? assignTypographyOptions(
+            {},
+            elementsContext.document.defaultTypography,
+            elementsContext.variant === undefined
+              ? undefined
+              : elementsContext.document.variants[elementsContext.variant],
+          )
+        : resolveBlockTypography({
+            defaultTypography: elementsContext.document.defaultTypography,
+            variants: elementsContext.document.variants,
+            tagName: blockTagName,
+            variant: elementsContext.variant,
+            contentOptions: undefined,
+          });
 
     /**
      * The line box of the paragraphs an element makes, resolved from the same
