@@ -35,7 +35,6 @@ export type PageSetComparison = {
 
 export type PixelComparisonOptions = {
   readonly threshold?: number;
-  readonly includeAA?: boolean;
 };
 
 export type ComparePngPageOptions = PixelComparisonOptions & {
@@ -81,7 +80,7 @@ const padToCommonCanvas = (a: PNG, b: PNG) => {
 export const comparePngPage = async (
   actualBuffer: Buffer,
   expectedBuffer: Buffer,
-  { threshold = 0.1, includeAA = false, diffPath }: ComparePngPageOptions = {},
+  { threshold = 0.1, diffPath }: ComparePngPageOptions = {},
 ): Promise<ComparePngPageResult> => {
   const actual = PNG.sync.read(actualBuffer);
   const expected = PNG.sync.read(expectedBuffer);
@@ -91,7 +90,7 @@ export const comparePngPage = async (
   const diff = new PNG({ width, height });
   const diffPixels = pixelmatch(a.data, b.data, diff.data, width, height, {
     threshold,
-    includeAA,
+    includeAA: false,
     alpha: 0.2,
     diffColor: [255, 0, 0],
   });
