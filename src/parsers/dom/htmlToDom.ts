@@ -159,10 +159,11 @@ const renderPages = async (
     documentType: 'pdf',
   });
   if (fontFaceCss) {
-    // `@font-face` describes the document rather than styling the pages, so
-    // custom fonts are registered on the documents themselves, outside the
-    // pages' scope. The Fragmenter loads the faces of these families, and of
-    // any other the content uses, before it measures.
+    // `@font-face` is ignored inside a shadow root (where the Fragmenter
+    // measures) and cannot be scoped to the pages, so custom fonts are
+    // registered on the documents themselves, outside the pages' scope. The
+    // Fragmenter loads the faces of these families, and of any other the
+    // content uses, before it measures.
     for (const styles of new Set([measureStyles, documentStyles])) {
       styles.adopt(fontFaceCss);
     }
