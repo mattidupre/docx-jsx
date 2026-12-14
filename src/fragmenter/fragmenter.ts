@@ -5,7 +5,8 @@ import {
   type StyledElement,
 } from './measure';
 import type { BlockKind, BoxSize, FragmentationLayout } from './model';
-import { placePages, wantsRepeatedHeader } from './place';
+import { placePages } from './place';
+import { wantsRepeatedHeader } from './place/breaks';
 import type { FragmentationProfile } from './profile';
 import { resolveFragmentationProfile } from './profiles';
 import { continueStack, renderPage } from './render';

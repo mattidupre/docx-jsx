@@ -10,7 +10,8 @@ import {
   type PlacedPage,
   type SplitRow,
 } from './model';
-import { MASONRY_LOOKAHEAD, placePages } from './place';
+import { placePages } from './place';
+import { MASONRY_LOOKAHEAD } from './place/masonry';
 import type { FragmentationProfile } from './profile';
 import { resolveFragmentationProfile } from './profiles';
 
