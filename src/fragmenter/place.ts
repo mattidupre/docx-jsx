@@ -1,5 +1,6 @@
 import {
   FIT_EPSILON_PX,
+  opensBlock,
   type BoxSize,
   type MeasuredStack,
   type PackedUnit,
@@ -9,7 +10,7 @@ import {
   type PlacedPage,
   type StartKind,
 } from './model';
-import { opensBlock, startsInsideSplitRow } from './place/breaks';
+import { startsInsideSplitRow } from './place/breaks';
 import { fillRegion } from './place/columns';
 import { fill, sameRegion } from './place/fill';
 import { marginBelowOf } from './place/margins';

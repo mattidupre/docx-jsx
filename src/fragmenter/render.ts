@@ -1,4 +1,6 @@
 import {
+  collapseMargins,
+  opensBlock,
   unitCountOf,
   type BlockKind,
   type MeasuredBlock,
@@ -335,10 +337,6 @@ export const continueStack = (
 
 type Track = { span: ContainerSpan; last: number; complete: boolean };
 
-/** Whether a placement carries on from a piece of its block placed before. */
-const continues = ({ block, from }: Placement): boolean =>
-  from > 0 || block.continuation;
-
 /**
  * Builds the content of one page. `stackDomOf` returns the measurement a
  * block of the page's placements comes from.
@@ -370,7 +368,7 @@ export const renderPage = (
     let clone = stackClones.get(stackIndex);
     if (!clone) {
       clone = cloneShallow(stackDom.source);
-      if (placement.block.index > 0 || continues(placement)) {
+      if (placement.block.index > 0 || !opensBlock(placement)) {
         markSplitFrom(clone);
       }
       stackClones.set(stackIndex, clone);
@@ -400,7 +398,7 @@ export const renderPage = (
         clone = cloneShallow(ancestor);
         if (
           span &&
-          (span.first < placement.block.index || continues(placement))
+          (span.first < placement.block.index || !opensBlock(placement))
         ) {
           markSplitFrom(clone);
           if (ancestor instanceof HTMLOListElement) {
@@ -443,7 +441,7 @@ export const renderPage = (
     parent.appendChild(element);
     map.set(dom.source, element);
 
-    if (continues(placement)) {
+    if (!opensBlock(placement)) {
       // A continuation's own space: the inset of a trimmed first line.
       if (placement.marginTop !== 0) {
         element.style.setProperty('margin-top', `${placement.marginTop}px`);
@@ -455,8 +453,7 @@ export const renderPage = (
     // that add up), the margins are written out: the previous block's
     // bottom margins go, and the outermost top margin carries the space.
     const collapsed = previous
-      ? Math.max(block.marginTop, previous.block.marginBottom, 0) +
-        Math.min(block.marginTop, previous.block.marginBottom, 0)
+      ? collapseMargins(block.marginTop, previous.block.marginBottom)
       : block.marginTop;
     if (placement.marginTop === collapsed) {
       return;

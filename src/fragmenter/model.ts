@@ -190,6 +190,26 @@ export const unitCountOf = (block: MeasuredBlock): number =>
 /** A block, or what is left of it: units `from` onwards. */
 export type Piece = { block: MeasuredBlock; from: number };
 
+/**
+ * Whether units from `from` on open the block, rather than carry on from a
+ * piece of it placed before.
+ */
+export const opensBlock = ({ block, from }: Piece): boolean =>
+  from === 0 && !block.continuation;
+
+/** The split row whose cuts unit boundary `index` is one of, if any. */
+export const splitRowAt = (
+  block: MeasuredBlock,
+  index: number,
+): undefined | SplitRow =>
+  block.splitRows.find(
+    ({ unit, cuts }) => index > unit && index <= unit + cuts.length,
+  );
+
+/** CSS margin collapsing: the largest positive and the most negative add. */
+export const collapseMargins = (...margins: ReadonlyArray<number>): number =>
+  Math.max(...margins, 0) + Math.min(...margins, 0);
+
 /** Units `[from, to)` of a block, placed in a box. */
 export type Placement = {
   block: MeasuredBlock;

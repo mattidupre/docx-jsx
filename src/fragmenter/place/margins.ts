@@ -4,7 +4,12 @@ import {
   wordSpaceAboveCapHeight,
   wordSpaceBelowBaseline,
 } from '../../entities';
-import { unitCountOf, type MeasuredBlock, type Placement } from '../model';
+import {
+  collapseMargins,
+  unitCountOf,
+  type MeasuredBlock,
+  type Placement,
+} from '../model';
 import type { FragmentationProfile } from '../profile';
 
 const pxToPt = (value: number) => convertUnits(toUnits(value, 'px'), 'pt');
@@ -41,10 +46,6 @@ export const trimReserveOf = (
         wordSpaceBelowBaseline({ lineHeight: pxToPt(block.trim.lineHeight) }),
       )
     : 0;
-
-/** CSS margin collapsing: the largest positive and the most negative add. */
-export const collapseMargins = (a: number, b: number): number =>
-  Math.max(a, b, 0) + Math.min(a, b, 0);
 
 export const combineMargins = (
   profile: FragmentationProfile,

@@ -1,5 +1,7 @@
 import {
   FIT_EPSILON_PX,
+  opensBlock,
+  splitRowAt,
   unitCountOf,
   type MeasuredBlock,
   type PageContext,
@@ -27,18 +29,9 @@ export const wantsRepeatedHeader = (
   (profile.tables.repeatHeader === 'always' ||
     (profile.tables.repeatHeader === 'option' && block.repeatHeader));
 
-/**
- * Whether units from `from` on open the block, rather than carry on from a
- * piece of it placed before.
- */
-export const opensBlock = ({ block, from }: Piece): boolean =>
-  from === 0 && !block.continuation;
-
 /** Whether a piece starts inside a table row that splits between lines. */
 export const startsInsideSplitRow = ({ block, from }: Piece): boolean =>
-  block.splitRows.some(
-    ({ unit, cuts }) => from > unit && from <= unit + cuts.length,
-  );
+  splitRowAt(block, from) !== undefined;
 
 /**
  * Where to break `block` so that units `[from, to)` stay in `space`. Returns

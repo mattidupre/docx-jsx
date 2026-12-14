@@ -26,6 +26,7 @@ import {
   type MeasuredBlock,
   type MeasuredRegion,
   type SplitRow,
+  collapseMargins,
   FIT_EPSILON_PX,
 } from './model';
 import type { ClassifyInput, FragmentationProfile } from './profile';
@@ -119,10 +120,6 @@ type ResolvedEdges = {
   elements: Array<StyledElement>;
 };
 
-/** CSS margin collapsing over a run of adjoining margins. */
-const collapseAll = (margins: ReadonlyArray<number>): number =>
-  Math.max(0, ...margins) + Math.min(0, ...margins);
-
 /**
  * Splits the edges above (or, reversed, below) a block into the outer
  * collapsible margin and everything inside it. Margins collapse while no
@@ -147,8 +144,11 @@ const resolveEdges = (edges: ReadonlyArray<Edge>): ResolvedEdges => {
   }
   const [outer, ...inner] = runs;
   return {
-    margin: collapseAll(outer.margins),
-    inset: inner.reduce((sum, run) => sum + collapseAll(run.margins), inset),
+    margin: collapseMargins(...outer.margins),
+    inset: inner.reduce(
+      (sum, run) => sum + collapseMargins(...run.margins),
+      inset,
+    ),
     elements: outer.elements,
   };
 };

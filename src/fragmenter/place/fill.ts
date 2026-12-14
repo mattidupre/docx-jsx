@@ -1,5 +1,6 @@
 import {
   FIT_EPSILON_PX,
+  opensBlock,
   unitCountOf,
   type MeasuredBlock,
   type MeasuredRegion,
@@ -9,12 +10,7 @@ import {
   type StartKind,
 } from '../model';
 import type { FragmentationProfile, SplitContext } from '../profile';
-import {
-  chooseBreak,
-  keepsTogether,
-  opensBlock,
-  wantsRepeatedHeader,
-} from './breaks';
+import { chooseBreak, keepsTogether, wantsRepeatedHeader } from './breaks';
 import { combineMargins, trimInsetOf, trimReserveOf } from './margins';
 
 export type FillStop =
