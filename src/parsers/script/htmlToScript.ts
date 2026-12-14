@@ -11,10 +11,13 @@ export type HtmlToScriptOptions = Omit<
 };
 
 /**
- * What the script resolves to: the document's options, as `htmlToDom` hands
- * them to `onDocument`, with the layout of its pages.
+ * What Node reads of the script's result. The script resolves to the
+ * document's options, as `htmlToDom` hands them to `onDocument`, with the
+ * layout of its pages; its DOM nodes do not survive the way out of the page.
  */
-export type ScriptResult = DocumentDom & { layout: FragmentationLayout };
+export type ScriptResult = Pick<DocumentDom, 'size'> & {
+  layout: FragmentationLayout;
+};
 
 /**
  * Serializes a value as a JavaScript literal. `<` is escaped so that the
