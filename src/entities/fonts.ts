@@ -257,7 +257,7 @@ type FontsMsOffice = {
   Chiller: { type: 'fantasy' };
   'Cochocib Script Latin Pro': { type: 'cursive' };
   'Colonna MT': { type: 'fantasy' };
-  'sans-serif Sans MS': { type: 'sans-serif' };
+  'Comic Sans MS': { type: 'sans-serif' };
   Congenial: { type: 'sans-serif' };
   Consolas: { type: 'sans-serif' };
   Constantia: { type: 'serif' };
