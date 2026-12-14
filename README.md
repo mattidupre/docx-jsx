@@ -150,8 +150,8 @@ const pdf = await reactToPdf(Document, {
   closeBrowser,     // close it when finished; defaults to false
   fonts,
   publicDirectory,  // served to the page by a request interceptor
-  pageStyleSheets,  // CSS added to the page itself: this is where @font-face goes
-  styleSheets,      // CSS added to the paginated document
+  pageStyleSheets,  // CSS added to the page itself, unscoped
+  styleSheets,      // CSS scoped to the paginated document
 });
 
 // A standalone HTML file that paginates itself in the browser -> string
@@ -176,9 +176,10 @@ const script = reactToScript(Document, { targetQuery: '#rendered', pageClassName
 `reactToPdf` resolves to `{ error: unknown }` instead of throwing. Narrow it with
 `isErrorObject` from `matti-docs/utils` before treating the result as bytes.
 
-`pageStyleSheets` and `styleSheets` are not interchangeable: `@font-face` is
-ignored inside a shadow root, so font declarations belong in `pageStyleSheets`
-while rules that style document content belong in `styleSheets`.
+`pageStyleSheets` and `styleSheets` are not interchangeable: `styleSheets` are
+scoped to the pages, as in every browser target, and may hold `@font-face`
+(it is registered on the document, outside the scope), while `pageStyleSheets`
+are added to the PDF page unscoped.
 
 ### Word templates and populated documents
 
@@ -305,7 +306,8 @@ import { Preview, usePreview } from 'matti-docs/reactComponents';
 newer render replaces it or the preview unmounts.
 
 Without React, `<matti-docs-preview>` does the same for markup rendered
-elsewhere (`reactToHtml(Document, 'pdf')` on a server, or in a federated remote):
+elsewhere (on a server, or in a federated remote). It takes the `pdf` markup of
+the library's own server render, which no public entry returns now:
 
 ```ts
 definePreviewElement();

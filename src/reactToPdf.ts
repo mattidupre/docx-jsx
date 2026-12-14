@@ -7,5 +7,18 @@ export const reactToPdf = async (
   DocumentRoot: DocumentRootComponent,
   options: ReactToPdfOptions,
 ) => {
-  return htmlToPdf(reactToHtml(DocumentRoot, 'pdf'), options);
+  let html: string;
+  try {
+    html = reactToHtml(DocumentRoot, 'pdf');
+  } catch (error) {
+    if (options.closeBrowser) {
+      try {
+        await options.browser.close();
+      } catch (closeError) {
+        console.error('Cannot close browser', closeError);
+      }
+    }
+    return { error };
+  }
+  return htmlToPdf(html, options);
 };

@@ -5,5 +5,5 @@ export type ReactToDomOptions = HtmlToDomOptions;
 
 export const reactToDom = async (
   DocumentRoot: DocumentRootComponent,
-  options: HtmlToDomOptions,
+  options: HtmlToDomOptions = {},
 ) => htmlToDom(reactToHtml(DocumentRoot, 'pdf'), options);

@@ -44,6 +44,7 @@ export const reactToHtmlDocument = async (
 <!doctype html>
 <html>
 <head>
+  <meta charset="utf-8">
   <style>
     .page {
       position: relative;
