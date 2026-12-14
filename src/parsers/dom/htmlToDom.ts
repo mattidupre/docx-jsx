@@ -294,6 +294,14 @@ const renderPages = async (
             // TODO: Do this in PageTemplate constructor.
             renderEl.appendChild(template.element);
 
+            // A header or footer whose only text is a counter would be measured
+            // empty, so the template is measured with provisional numbers. The
+            // pages are extended from clones taken before these.
+            template.replaceCounters({
+              pageNumber: pageIndex + 1,
+              pageCount: pageIndex + 1,
+            });
+
             stackTemplate[layoutType] = template;
           }
 
