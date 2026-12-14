@@ -275,6 +275,7 @@ export const mapHtmlToDocument = <TContent>(
             getValueOf(INTRINSIC_TYPOGRAPHY_OPTIONS, tagName),
             elementData.contentOptions,
           ),
+          variant: elementData.variant,
           ...(isValueInArray(tagName, PARAGRAPH_TAG_NAMES) && {
             isInsideParagraph: true,
           }),
