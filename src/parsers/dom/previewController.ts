@@ -46,6 +46,10 @@ export const createPreviewController = (
 
   const scaleToHost = () => {
     const previewSize = getElementInnerSize(hostElement);
+    if (current) {
+      // A render made while the host was detached could not be measured.
+      current.size ??= getElementOuterSize(current.documentEl);
+    }
     if (!current?.size || !previewSize) {
       return;
     }
@@ -102,8 +106,18 @@ export const createPreviewController = (
     },
     setAutoscale: (autoscale) => {
       if (!autoscale) {
-        observer?.disconnect();
+        if (!observer) {
+          return;
+        }
+        observer.disconnect();
         observer = undefined;
+        current?.documentEl.style.removeProperty('transform');
+        current?.documentEl.style.removeProperty('transform-origin');
+        current?.documentEl.style.removeProperty('margin-bottom');
+        hostElement.style.removeProperty('width');
+        hostElement.style.removeProperty('display');
+        hostElement.style.removeProperty('justify-content');
+        hostElement.style.removeProperty('align-items');
         return;
       }
       if (observer) {
@@ -113,6 +127,10 @@ export const createPreviewController = (
       hostElement.style.setProperty('display', 'flex');
       hostElement.style.setProperty('justify-content', 'center');
       hostElement.style.setProperty('align-items', 'center');
+      // The pages were measured in the host's earlier layout.
+      if (current) {
+        current.size = getElementOuterSize(current.documentEl);
+      }
       const view = hostElement.ownerDocument.defaultView ?? window;
       observer = new view.ResizeObserver(scaleToHost);
       observer.observe(hostElement);
