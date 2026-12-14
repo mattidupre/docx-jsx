@@ -23,7 +23,7 @@ import type {
   UnitsSize,
 } from '../../entities';
 import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
-import { isObject } from '../../utils/object';
+import { isKeyedObject } from '../../utils/object';
 import { toBorderWidthEighths, toWholeTwip } from './entities';
 import { toDocxColor } from './toDocxColor';
 import { toCellChildren } from './paragraphToDocx';
@@ -105,8 +105,10 @@ export const isElementNodeOfType = <TElementType extends ElementType>(
   elementType: TElementType,
 ): value is ElementNodeOf<TElementType> => {
   const element =
-    isObject(value) && isObject(value.data) ? value.data.element : undefined;
-  return isObject(element) && element.elementType === elementType;
+    isKeyedObject(value) && isKeyedObject(value.data)
+      ? value.data.element
+      : undefined;
+  return isKeyedObject(element) && element.elementType === elementType;
 };
 
 /**

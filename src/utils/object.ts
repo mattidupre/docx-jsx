@@ -3,10 +3,6 @@ import { merge, omitBy } from 'lodash';
 
 export type KeyedObject = Record<PropertyKey, unknown> & { length?: never };
 
-/** Whether `value` is a plain keyed object: not null and not an array. */
-export const isObject = (value: unknown): value is KeyedObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 export type MergedObjectKeys<T> = T extends KeyedObject ? keyof T : never;
 
 export type MergedObjectValues<T extends KeyedObject> = {
@@ -22,7 +18,8 @@ export type AssertObjectHasKeys<
   TKeys extends PropertyKey,
 > = TObject;
 
-export const isKeyedObject = (value: any): value is KeyedObject =>
+/** Whether `value` is a plain keyed object: not null and not an array. */
+export const isKeyedObject = (value: unknown): value is KeyedObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const objectValuesDefined = <T extends KeyedObject>(value: T) =>
