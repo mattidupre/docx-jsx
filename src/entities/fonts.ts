@@ -147,7 +147,8 @@ export const toFontFamilyName = (
 ): undefined | FontFamily => {
   // TODO: Handle fallbacks.
   const [fontFamilyName] = fontFamily?.trim().split(/\s*,\s*/) ?? [];
-  return fontFamilyName || undefined;
+  // CSS allows a quoted family name; the configured fonts are keyed unquoted.
+  return fontFamilyName?.replace(/^(["'])(.*)\1$/, '$2') || undefined;
 };
 
 /**
