@@ -51,6 +51,11 @@ export const flattenCssVariables = (value: string): Array<string> => {
       results.push(resultB.trim());
       break;
     }
+    // Not a pure var() chain, such as `var(--a), serif` or a fallback that
+    // nests var() in a function: a balanced value is an opaque literal.
+    if (value.split('(').length === value.split(')').length) {
+      return [value];
+    }
     throw new Error(`Invalid css variable string ${value}`);
   }
   return results;
@@ -75,8 +80,7 @@ export const toVarDeclaration = (value: unknown): undefined | string => {
   }
 
   const isCurrentValueCssVariable =
-    typeof currentValue === 'string' &&
-    (currentValue.startsWith('--') || currentValue.startsWith('var(--'));
+    typeof currentValue === 'string' && currentValue.startsWith('--');
 
   if (isCurrentValueCssVariable) {
     if (remainingValues.length) {
