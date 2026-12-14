@@ -34,8 +34,7 @@ import {
   type HtmlTextNode,
   mapHtmlToDocument,
 } from '../../lib/mapHtmlToDocument';
-import { isObject } from '../../utils/utilities';
-import { isKeyOf } from '../../utils/object';
+import { isKeyOf, isObject } from '../../utils/object';
 import type { FragmentationLayout } from '../../fragmenter/model';
 import type {
   ElementType,

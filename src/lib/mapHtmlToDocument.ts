@@ -116,6 +116,7 @@ const openListContext = (
 };
 
 type MapData = {
+  parentData: ReadonlyArray<MapData>;
   parentElementTypes: ReadonlyArray<ElementType>;
   parentTagNames: ReadonlyArray<TagName>;
   element: ElementData<ElementType>;
@@ -137,6 +138,7 @@ const extendHtmlContext = (
   const prevData = prevHtmlContext?.data;
   const { tagName } = mapElement;
   const {
+    parentData = [],
     parentElementTypes = [],
     parentTagNames = [],
     elementsContext,
@@ -144,6 +146,9 @@ const extendHtmlContext = (
   return {
     ...mapElement,
     data: {
+      parentData: prevHtmlContext?.data
+        ? [...parentData, prevHtmlContext.data]
+        : [],
       parentElementTypes: [...parentElementTypes, elementData.elementType],
       parentTagNames: [...parentTagNames, tagName],
       element: elementData,

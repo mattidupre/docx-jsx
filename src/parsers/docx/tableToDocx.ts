@@ -23,7 +23,7 @@ import type {
   UnitsSize,
 } from '../../entities';
 import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
-import { isObject } from '../../utils/utilities';
+import { isObject } from '../../utils/object';
 import { toBorderWidthEighths, toWholeTwip } from './entities';
 import { toDocxColor } from './toDocxColor';
 import { toCellChildren } from './paragraphToDocx';
