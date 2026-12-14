@@ -1,12 +1,7 @@
 import { createHash } from 'node:crypto';
-import {
-  Bookmark,
-  ExternalHyperlink,
-  InternalHyperlink,
-  type ParagraphChild,
-} from 'docx';
+import { Bookmark, ExternalHyperlink, type ParagraphChild } from 'docx';
 import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
-import { isBlockChild } from './paragraphToDocx';
+import { InternalHyperlinkRuns, isBlockChild } from './paragraphToDocx';
 
 /**
  * An `href` that begins with this points at a `Bookmark` in this document
@@ -79,7 +74,7 @@ export const linkToDocx = (node: HtmlElementNode) => {
   const link = !href
     ? children
     : href.startsWith(INTERNAL_HREF_PREFIX)
-      ? new InternalHyperlink({
+      ? new InternalHyperlinkRuns({
           children,
           anchor: toBookmarkName(href.slice(INTERNAL_HREF_PREFIX.length)),
         })

@@ -1,6 +1,11 @@
 import {
+  Bookmark,
+  ExternalHyperlink,
   FileChild,
+  type IInternalHyperlinkOptions,
   ImageRun,
+  InternalHyperlink,
+  LineRuleType,
   Paragraph as DocxParagraph,
   type IParagraphOptions,
   type IParagraphPropertiesOptions,
@@ -72,9 +77,34 @@ export const withLineSpacing = (
       }
     : paragraphOptions;
 
+/**
+ * An internal hyperlink that keeps its runs where a paragraph can read them,
+ * as `ExternalHyperlink` and `Bookmark` do.
+ */
+export class InternalHyperlinkRuns extends InternalHyperlink {
+  public readonly children: ReadonlyArray<ParagraphChild>;
+
+  constructor(options: IInternalHyperlinkOptions) {
+    super(options);
+    this.children = options.children;
+  }
+}
+
+/** The runs of a paragraph, those inside its links and bookmarks included. */
+const toRuns = (children: ReadonlyArray<unknown>): Array<unknown> =>
+  children
+    .flat(Infinity)
+    .flatMap((child) =>
+      child instanceof Bookmark || child instanceof InternalHyperlinkRuns
+        ? toRuns(child.children)
+        : child instanceof ExternalHyperlink
+          ? toRuns(child.options.children)
+          : [child],
+    );
+
 /** Whether a paragraph holds a picture, which an exact line would clip. */
 export const hasImageRun = (children: ReadonlyArray<unknown>): boolean =>
-  children.flat(Infinity).some((child) => child instanceof ImageRun);
+  toRuns(children).some((child) => child instanceof ImageRun);
 
 /**
  * A `w:tab` run together with the tab stop the paragraph holding it has to
@@ -94,7 +124,7 @@ export class TabRun extends TextRun {
 export const toTabStops = (
   children: ReadonlyArray<unknown>,
 ): undefined | ReadonlyArray<TabStopDefinition> => {
-  const tabStops = children
+  const tabStops = toRuns(children)
     .filter((child): child is TabRun => child instanceof TabRun)
     .map((child) => child.tabStop);
   return tabStops.length > 0 ? tabStops : undefined;
@@ -128,7 +158,18 @@ export const toBlockChildren = (
   let runs: Array<ParagraphChild> = [];
   const flushRuns = () => {
     if (runs.length > 0) {
-      blocks.push(new Paragraph({ ...paragraphOptions, children: runs }));
+      const spacing = paragraphOptions?.spacing;
+      blocks.push(
+        new Paragraph({
+          ...paragraphOptions,
+          // An exact line clips a picture where CSS grows the line box.
+          ...(spacing?.lineRule === LineRuleType.EXACT &&
+            hasImageRun(runs) && {
+              spacing: { ...spacing, lineRule: LineRuleType.AT_LEAST },
+            }),
+          children: runs,
+        }),
+      );
       runs = [];
     }
   };
