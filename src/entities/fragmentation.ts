@@ -92,10 +92,7 @@ export type FragmentationRules = {
   };
 };
 
-export const FRAGMENTATION_PROFILE_NAMES = ['word', 'css'] as const;
-
-export type FragmentationProfileName =
-  (typeof FRAGMENTATION_PROFILE_NAMES)[number];
+export type FragmentationProfileName = 'word' | 'css';
 
 /**
  * A built-in profile by name, or rules over one: every field left out is the
@@ -107,7 +104,7 @@ export type FragmentationOption =
       [TKey in keyof FragmentationRules]?: Partial<FragmentationRules[TKey]>;
     });
 
-export const DEFAULT_FRAGMENTATION: FragmentationProfileName = 'word';
+const DEFAULT_FRAGMENTATION: FragmentationProfileName = 'word';
 
 /**
  * Word's rules, as measured against Word 16 (`flow-parity.md`):
@@ -158,7 +155,7 @@ const BUILT_IN_RULES: Record<FragmentationProfileName, FragmentationRules> = {
  * Lays `overrides` over `rules` one group at a time, so an override names
  * only the knobs it changes.
  */
-export const mergeFragmentationRules = (
+const mergeFragmentationRules = (
   rules: FragmentationRules,
   overrides: Exclude<FragmentationOption, string>,
 ): FragmentationRules => ({

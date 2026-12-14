@@ -98,7 +98,9 @@ describe('Fragmenter', () => {
               ? api.resolveFragmentationProfile({
                   margins: { adjacent: 'sum' },
                 })
-              : api.createFragmentationProfile(name === 'css' ? 'css' : 'word'),
+              : api.resolveFragmentationProfile(
+                  name === 'css' ? 'css' : 'word',
+                ),
         }).toPages({
           stacks: stackInputs.map(({ html, continuous }) => {
             const element = document.createElement('div');
