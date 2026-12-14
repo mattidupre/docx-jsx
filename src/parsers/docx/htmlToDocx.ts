@@ -18,12 +18,10 @@ import {
   TableRow,
   type TableCell,
   BorderStyle,
-  type ITableBordersOptions,
   WidthType,
   SectionType,
   PageBreak,
   ColumnBreak,
-  AlignmentType,
   LineRuleType,
   Bookmark,
   InternalHyperlink,
@@ -88,11 +86,21 @@ import {
   variantNameToCharacterStyleId,
   variantNameToParagraphStyleId,
 } from './variantsToDocx';
-import { toPt, toPx, toTwip } from './entities';
+import {
+  TWIP_PER_PT,
+  toBorderWidthEighths,
+  toPx,
+  toTwip,
+  toWholeTwip,
+} from './entities';
 import { toDocxColor } from './toDocxColor';
 import { MAX_LIST_LEVEL, createListNumbering } from './numberingToDocx';
 import { type DocumentImage, resolveDocumentImages } from './documentImages';
-import { tableToDocx } from './tableToDocx';
+import {
+  DOCX_TABLE_ALIGNMENT,
+  TABLE_BORDERS_RESET,
+  tableToDocx,
+} from './tableToDocx';
 import { type PackedDocxPatches, patchPackedDocx } from './patchPackedDocx';
 import { type EmbeddedFont, resolveDocxFonts } from './fontsToDocx';
 import {
@@ -187,43 +195,6 @@ const BLOCKQUOTE_PARAGRAPH_OPTIONS = parseParagraphOptions(
   {},
   INTRINSIC_TAG_TYPOGRAPHY_OPTIONS.blockquote,
 );
-
-const TABLE_BORDERS_RESET: ITableBordersOptions = {
-  top: { style: BorderStyle.NONE },
-  right: { style: BorderStyle.NONE },
-  bottom: { style: BorderStyle.NONE },
-  left: { style: BorderStyle.NONE },
-  insideHorizontal: { style: BorderStyle.NONE },
-  insideVertical: { style: BorderStyle.NONE },
-};
-
-/**
- * Every OOXML measurement written here is `ST_TwipsMeasure`, which Word reads as
- * a whole number of twips. A CSS length handed to `docx` verbatim ends up in the
- * file as `w:w="8.5in"`, which Word and every converter measure differently (or
- * not at all).
- */
-const toWholeTwip = (value: UnitsSize): number => Math.round(toTwip(value));
-
-const DOCX_ALIGNMENT = {
-  left: AlignmentType.LEFT,
-  center: AlignmentType.CENTER,
-  right: AlignmentType.RIGHT,
-} as const;
-
-/**
- * ECMA-376 CT_Border writes `w:sz` in eighths of a point, capped at 12pt. A rule
- * the document asked for is never rounded away to nothing, so the floor is one
- * eighth rather than zero, which is how a border is switched off.
- */
-const BORDER_WIDTH_EIGHTHS_PER_PT = 8;
-const BORDER_WIDTH_EIGHTHS_MAX = 96;
-
-const toBorderWidthEighths = (value: UnitsSize): number =>
-  Math.min(
-    Math.max(Math.round(toPt(value) * BORDER_WIDTH_EIGHTHS_PER_PT), 1),
-    BORDER_WIDTH_EIGHTHS_MAX,
-  );
 
 /**
  * `w:line` is a whole number of twips under `lineRule="exact"`, and a paragraph
@@ -347,8 +318,6 @@ const once = <TValue>(create: () => TValue): (() => TValue) => {
   let value: undefined | { current: TValue } = undefined;
   return () => (value ??= { current: create() }).current;
 };
-
-const TWIP_PER_PT = 20;
 
 /** Rounding noise, well under a twip, is not a spacing Word cannot write. */
 const TRIM_SPACING_EPSILON_TWIP = 0.5;
@@ -980,7 +949,7 @@ const createDocx = async (
                 elementLineBox().lineBox,
                 { atLeast: true },
               ),
-              ...(align && { alignment: DOCX_ALIGNMENT[align] }),
+              ...(align && { alignment: DOCX_TABLE_ALIGNMENT[align] }),
               children: [imageRun],
             });
       }

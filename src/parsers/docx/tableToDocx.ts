@@ -38,7 +38,7 @@ import { RepeaterTableCell, type RepeaterFactory } from './repeaterToDocx';
  */
 const PERCENT = 100;
 
-const DOCX_TABLE_ALIGNMENT = {
+export const DOCX_TABLE_ALIGNMENT = {
   left: AlignmentType.LEFT,
   center: AlignmentType.CENTER,
   right: AlignmentType.RIGHT,
@@ -85,6 +85,8 @@ const toTableBorders = (
     insideVertical: side,
   };
 };
+
+export const TABLE_BORDERS_RESET = toTableBorders(false);
 
 const toWidthOption = (width: number | UnitsSize): ITableWidthProperties =>
   typeof width === 'number'

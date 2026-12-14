@@ -6,7 +6,7 @@ import {
 } from 'docx';
 import { range } from 'lodash';
 import type { ListContext, ListFormat, UnitsSize } from '../../entities';
-import { toTwip } from './entities';
+import { toWholeTwip } from './entities';
 
 /**
  * Word numbers at most nine levels, `w:ilvl` 0 to 8, and rejects a tenth.
@@ -86,8 +86,8 @@ export const listNumberingLevels = ({
 }: Pick<ListContext, 'format' | 'start' | 'indent'>): ReadonlyArray<
   ILevelsOptions
 > => {
-  const indentTwip = Math.round(toTwip(indent));
-  const hangingTwip = Math.round(toTwip(LIST_HANGING_INDENT));
+  const indentTwip = toWholeTwip(indent);
+  const hangingTwip = toWholeTwip(LIST_HANGING_INDENT);
   return range(LIST_LEVEL_COUNT).map((level) => ({
     level,
     format: DOCX_LEVEL_FORMATS[format],

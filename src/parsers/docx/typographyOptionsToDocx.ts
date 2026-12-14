@@ -22,7 +22,12 @@ import {
 } from '../../entities';
 import { isFontStyleItalicish, isFontWeightBoldish } from '../../utils/font';
 import { type KeyedObject, objectValuesDefined } from '../../utils/object';
-import { toPt, toTwip } from './entities';
+import {
+  BORDER_WIDTH_EIGHTHS_PER_PT,
+  TWIP_PER_PT,
+  toPt,
+  toWholeTwip,
+} from './entities';
 
 import { toDocxColor } from './toDocxColor';
 
@@ -41,7 +46,6 @@ const DOCX_TEXT_ALIGN = {
  */
 const BORDER_WIDTH_PT_MIN = 0;
 const BORDER_WIDTH_PT_MAX = 12;
-const BORDER_WIDTH_EIGHTHS_PER_PT = 8;
 const BORDER_SPACE_PT_MIN = 0;
 const BORDER_SPACE_PT_MAX = 31;
 
@@ -177,8 +181,6 @@ const parseBorderSpace = (padding: undefined | UnitsSize) =>
     ),
   );
 
-const TWIP_PER_PT = 20;
-
 /**
  * A resolved line box as `w:spacing`. Every paragraph is `lineRule="exact"`,
  * the one rule under which Word puts the baseline at the same place whatever
@@ -288,13 +290,13 @@ export const parseParagraphOptions = (
       ),
     }),
     spacing: definedObject({
-      before: marginTop && Math.round(toTwip(marginTop)),
-      after: marginBottom && Math.round(toTwip(marginBottom)),
+      before: marginTop && toWholeTwip(marginTop),
+      after: marginBottom && toWholeTwip(marginBottom),
     }),
     indent: definedObject({
-      firstLine: textIndent && Math.round(toTwip(textIndent)),
-      left: marginLeft && Math.round(toTwip(marginLeft)),
-      right: marginRight && Math.round(toTwip(marginRight)),
+      firstLine: textIndent && toWholeTwip(textIndent),
+      left: marginLeft && toWholeTwip(marginLeft),
+      right: marginRight && toWholeTwip(marginRight),
     }),
     alignment: textAlign && DOCX_TEXT_ALIGN[textAlign],
     shading: ifTruthy(highlightColor, {
