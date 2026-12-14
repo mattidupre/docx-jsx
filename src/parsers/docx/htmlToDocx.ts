@@ -420,14 +420,15 @@ const createDocx = async (
         node.children = transformRepeatingBlocks(node.children, (children) =>
           children.map((child, index) => {
             if (child instanceof Paragraph) {
+              const isLast = index === children.length - 1;
+              // Only rules that hold are written: a `false` would override
+              // the keep rules of the paragraph's own style. `break-inside`
+              // keeps every paragraph but the last with the next one, and
+              // `break-after` keeps only the last with what follows.
               return Paragraph.clone(child, {
-                keepLines: breakInside === 'avoid',
-                // If Paragraph is the last child, do not keep the next element.
-                // If there is a parent breakInside it will overwrite this.
-                keepNext:
-                  index < children.length - 1 ||
-                  breakAfter === 'avoid' ||
-                  child[PARAGRAPH_OPTIONS_KEY].keepNext === true,
+                ...(breakInside === 'avoid' && { keepLines: true }),
+                ...(((breakInside === 'avoid' && !isLast) ||
+                  (breakAfter === 'avoid' && isLast)) && { keepNext: true }),
               });
             }
             // A Table keeps itself together through `cantSplit` on its rows.
