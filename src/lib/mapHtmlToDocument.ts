@@ -251,11 +251,7 @@ export const mapHtmlToDocument = <TContent>(
 
       if (
         isElementOfType(elementData, 'htmltag') &&
-        !isChildOfElementType(parentElementTypes, [
-          'header',
-          'content',
-          'footer',
-        ])
+        !isChildOfElementType(parentElementTypes, CONTENT_ROOT_TYPES)
       ) {
         return childContext;
       }
