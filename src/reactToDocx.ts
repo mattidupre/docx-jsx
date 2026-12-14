@@ -1,4 +1,7 @@
-import { htmlToPackedDocx, type HtmlToPackedDocxOptions } from './parsers/docx';
+import {
+  htmlToPackedDocx,
+  type HtmlToPackedDocxOptions,
+} from './parsers/docx/htmlToDocx';
 import { MISSING_MASONRY_LAYOUT_MESSAGE } from './parsers/docx/masonryToDocx';
 import { htmlToLayout } from './parsers/pdf/htmlToLayout';
 import type { HtmlToPdfOptions } from './parsers/pdf';

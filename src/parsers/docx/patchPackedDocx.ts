@@ -105,7 +105,7 @@ export const inlineSectionBreaks = (documentXml: string): string => {
  * `widowControl` for the document defaults, so it is written into the empty
  * `w:pPrDefault` here, on or off, to keep the rule from depending on one.
  */
-export const writeWidowControl = (stylesXml: string, on = true): string =>
+export const writeWidowControl = (stylesXml: string, on: boolean): string =>
   stylesXml.replace(
     /<w:pPrDefault\/>|<w:pPrDefault><w:pPr\/><\/w:pPrDefault>/,
     `<w:pPrDefault><w:pPr>${

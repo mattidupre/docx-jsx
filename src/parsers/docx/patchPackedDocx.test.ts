@@ -52,7 +52,7 @@ describe('inlineSectionBreaks', () => {
 describe('writeWidowControl', () => {
   it('fills the empty paragraph defaults', () => {
     expect(
-      writeWidowControl('<w:docDefaults><w:pPrDefault/></w:docDefaults>'),
+      writeWidowControl('<w:docDefaults><w:pPrDefault/></w:docDefaults>', true),
     ).toBe(
       '<w:docDefaults><w:pPrDefault><w:pPr><w:widowControl/></w:pPr></w:pPrDefault></w:docDefaults>',
     );

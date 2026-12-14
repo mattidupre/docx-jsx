@@ -1688,10 +1688,6 @@ const toPackedDocxPatches = (
   embeddedFonts,
 });
 
-/** The `docx` document for `html`, before packing. */
-export const htmlToDocx = async (html: string, options: HtmlToDocxOptions) =>
-  (await createDocx(html, options)).document;
-
 export type HtmlToPackedDocxOptions = HtmlToDocxOptions & {
   /** Package as a document (the default) or a macro-free Word template. */
   fileType?: 'docx' | 'dotx';
