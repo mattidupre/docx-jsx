@@ -61,7 +61,10 @@ export function Repeater<T>({
   }
   if (
     mode === 'rows' &&
-    (variant || className || style || Object.keys(typography).length)
+    (variant ||
+      className ||
+      style ||
+      Object.values(typography).some((value) => value !== undefined))
   ) {
     throw new TypeError(
       'Style repeated rows on TableRow, not on a rows-mode Repeater.',
