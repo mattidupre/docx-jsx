@@ -358,11 +358,15 @@ export function TableRow({
  * Tells every cell which columns it covers, by walking the row and adding up
  * the spans before it. Anything that is not a {@link TableCell} written
  * directly into the row counts as one column, the same assumption an HTML
- * parser makes when it lays a row out.
+ * parser makes when it lays a row out. An empty child (`null`, `undefined`
+ * or a boolean, which React hands over as `null`) counts as none.
  */
 const positionCells = (children: ReactNode): ReactNode => {
   let columnStart = 0;
   return Children.map(children, (child) => {
+    if (child === null) {
+      return null;
+    }
     const columnSpan = columnSpanOf(child);
     const value = { columnStart, columnSpan };
     columnStart += columnSpan;
