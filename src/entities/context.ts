@@ -78,11 +78,7 @@ const pluckContext = <TKey extends keyof ElementsContext>(
   );
 
 export const assignElementsContext = (
-  ...args: ReadonlyArray<
-    | undefined
-    | (Record<string, unknown> &
-        (ElementsContextOptions | ElementsContext | undefined))
-  >
+  ...args: ReadonlyArray<undefined | ElementsContextOptions | ElementsContext>
 ): ElementsContext =>
   assignDefined((args[0] ?? {}) as ElementsContext, {
     document: assignDocumentOptions(...pluckContext('document', ...args)),
