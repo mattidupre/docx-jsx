@@ -129,7 +129,9 @@ export const compareWithBaseline = async (
     threshold,
   });
   const offending = result.pages.filter(
-    (page) => page.status !== 'match' && page.mismatchRatio > maxMismatchRatio,
+    (page) =>
+      page.status === 'size-mismatch' ||
+      (page.status !== 'match' && page.mismatchRatio > maxMismatchRatio),
   );
   const pass = result.pageCountMatches && offending.length === 0;
   return {
