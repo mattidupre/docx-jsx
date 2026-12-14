@@ -253,11 +253,18 @@ export const decodeElementData = ({
 }: {
   properties: Record<string, unknown>;
 }): ElementData => {
+  const attributes = ELEMENT_DATA_ATTRIBUTES.decodeDataAttributes(properties);
   const decoded: Partial<Record<string, JsonValue>> = mapValues(
-    ELEMENT_DATA_ATTRIBUTES.decodeDataAttributes(properties),
+    attributes,
     decodeDataAttributeValue,
   );
-  const { elementType, elementOptions, contentOptions = {}, variant } = decoded;
+  const { elementType, elementOptions, contentOptions = {} } = decoded;
+  // A variant name is always a string: decode it without JSON, so that names
+  // such as '2024' or 'true' stay strings.
+  const variant =
+    typeof attributes.variant === 'string'
+      ? decodeURI(attributes.variant)
+      : undefined;
   if (!elementType && !elementOptions) {
     // Default to element type htmltag.
     return {

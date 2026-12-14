@@ -20,13 +20,19 @@ export const encodeDataAttributeValue = (value: unknown) => {
 
 /**
  * The inverse of {@link encodeDataAttributeValue}. A payload that is not JSON
- * (a bare string such as an element type) is returned as it was written.
+ * (a bare string such as an element type) is returned as decoded text.
  */
 export const decodeDataAttributeValue = (value: string): JsonValue => {
+  let decoded: string;
   try {
-    return JSON.parse(decodeURI(value));
+    decoded = decodeURI(value);
   } catch {
     return value;
+  }
+  try {
+    return JSON.parse(decoded);
+  } catch {
+    return decoded;
   }
 };
 
