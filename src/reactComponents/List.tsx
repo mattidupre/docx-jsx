@@ -24,9 +24,9 @@ export type ListProps = PresentationProps & {
 };
 
 /**
- * A numbered or bulleted list. Nesting a list inside a {@link ListItem} nests
- * the numbering with it, and every list counts from its own `start` rather than
- * continuing the one before it.
+ * A numbered or bulleted list. Nesting a list inside a list, as a sibling of
+ * its {@link ListItem}s, nests the numbering with it, and every list counts from
+ * its own `start` rather than continuing the one before it.
  *
  * Per target:
  * - HTML/DOM/PDF: `<ol>` or `<ul>` carrying `list-style-type`, `start` and the
