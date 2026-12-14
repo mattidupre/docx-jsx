@@ -32,11 +32,20 @@ import {
 const SPLIT_FROM_ATTRIBUTE = 'data-split-from';
 const SPLIT_TO_ATTRIBUTE = 'data-split-to';
 
-const markSplitFrom = (element: StyledElement) => {
+/**
+ * Marks a container a break cuts through at its top. Its `text-indent` stays:
+ * the blocks inside it inherit it.
+ */
+const markContainerSplitFrom = (element: StyledElement) => {
   element.setAttribute(SPLIT_FROM_ATTRIBUTE, '');
   element.style.setProperty('margin-top', '0');
   element.style.setProperty('padding-top', '0');
   element.style.setProperty('border-top-width', '0');
+};
+
+/** Marks a piece a break cuts through at its top, whose first line goes on. */
+const markSplitFrom = (element: StyledElement) => {
+  markContainerSplitFrom(element);
   element.style.setProperty('text-indent', '0');
 };
 
@@ -369,7 +378,7 @@ export const renderPage = (
     if (!clone) {
       clone = cloneShallow(stackDom.source);
       if (placement.block.index > 0 || !opensBlock(placement)) {
-        markSplitFrom(clone);
+        markContainerSplitFrom(clone);
       }
       stackClones.set(stackIndex, clone);
       contentElement.appendChild(clone);
@@ -400,7 +409,7 @@ export const renderPage = (
           span &&
           (span.first < placement.block.index || !opensBlock(placement))
         ) {
-          markSplitFrom(clone);
+          markContainerSplitFrom(clone);
           if (ancestor instanceof HTMLOListElement) {
             continueNumbering(ancestor, clone, dom.source);
           }

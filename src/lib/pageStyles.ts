@@ -101,7 +101,6 @@ export const createPageSplitStyleArray = ({
       {
         counterIncrement: 'unset',
         counterReset: 'unset',
-        textIndent: 'unset',
         marginTop: 'unset',
         paddingTop: 'unset',
         initialLetter: 'unset',
