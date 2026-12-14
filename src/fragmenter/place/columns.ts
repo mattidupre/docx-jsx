@@ -32,6 +32,8 @@ export type RegionFill = {
   atTop: undefined | StartKind;
   mustProgress: boolean;
   hasContentAbove: boolean;
+  /** Whether the columns are shorter than the space left for them. */
+  shortened: boolean;
   spaceAbove: undefined | number;
   context: Omit<PageContext, 'used'>;
 };
@@ -45,6 +47,7 @@ const fillColumns = (
     atTop,
     mustProgress,
     hasContentAbove,
+    shortened,
     spaceAbove,
     context,
   }: RegionFill,
@@ -68,6 +71,9 @@ const fillColumns = (
         atTop: startKind,
         isColumn: true,
         mustProgress: mustProgress && column === 0,
+        // The next column is no taller than this one, unless the columns
+        // are shorter than their space, as while balancing.
+        chainCanMove: column === 0 ? !mustProgress : shortened,
         hasContentAbove: hasContentAbove && column === 0,
         spaceAbove: column === 0 ? spaceAbove : undefined,
         context: {
@@ -122,7 +128,7 @@ const resolveColumnFill = (
  */
 export const fillRegion = (
   profile: FragmentationProfile,
-  regionFill: Omit<RegionFill, 'hasContentAbove'>,
+  regionFill: Omit<RegionFill, 'hasContentAbove' | 'shortened'>,
 ): ColumnsResult => {
   const { region, height: available, mustProgress } = regionFill;
   const run = (height: number, progress: boolean) =>
@@ -131,6 +137,7 @@ export const fillRegion = (
       height,
       mustProgress: progress,
       hasContentAbove: !mustProgress,
+      shortened: height < available,
     });
   const result = run(available, mustProgress);
   const mode = resolveColumnFill(profile, region.region);

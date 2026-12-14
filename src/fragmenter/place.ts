@@ -316,6 +316,7 @@ export const placePages = ({
           atTop: boxStart,
           isColumn: false,
           mustProgress,
+          chainCanMove: !mustProgress,
           hasContentAbove: !mustProgress,
           spaceAbove: mustProgress ? undefined : marginBelow,
           context: context(),

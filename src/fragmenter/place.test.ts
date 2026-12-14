@@ -962,6 +962,27 @@ describe('columns', () => {
     ]);
   });
 
+  test('keeps a full-height column filled when its keep chain cannot move', () => {
+    // A later column is no taller, so the chain stays rather than leave the
+    // column empty.
+    const region = { ...regionOf('balance'), columnCount: 3 };
+    const { pages } = run([
+      {
+        blocks: [
+          atomic(100, { region }),
+          atomic(10, { region, keepNext: true }),
+          atomic(95, { region, keepLines: true }),
+          atomic(30, { region }),
+          atomic(30, { region }),
+        ],
+      },
+    ]);
+    expect(describePages(pages)).toEqual([
+      ['columns(0.0[0-1] | 0.1[0-1] | 0.2[0-1])'],
+      ['columns(0.3[0-1] | 0.4[0-1])'],
+    ]);
+  });
+
   test('moves a heading on with columns that take nothing below it', () => {
     const region = regionOf('balance');
     const { pages } = run([

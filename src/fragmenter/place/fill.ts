@@ -30,6 +30,11 @@ export type Box = {
   isColumn: boolean;
   /** Whether the box must take something even if nothing fits. */
   mustProgress: boolean;
+  /**
+   * Whether a later box can be taller, so a keep chain that reaches the top
+   * of this one moves on rather than stays.
+   */
+  chainCanMove: boolean;
   /** Whether the page has content above the box, so a forced break applies. */
   hasContentAbove: boolean;
   /**
@@ -225,10 +230,10 @@ export const fill = (
     }
 
     // Move a trailing keep chain along with the block that did not fit. A
-    // chain that reaches the top of a box that must progress cannot be kept
-    // and stays; any other box gives up all of it.
+    // chain that reaches the top of the box stays, unless a later box can be
+    // taller; then the box gives up all of it.
     const chainStart = keepChainStart(profile, placed, block, contextNow());
-    if (chainStart < placed.length && (chainStart > 0 || !box.mustProgress)) {
+    if (chainStart < placed.length && (chainStart > 0 || box.chainCanMove)) {
       const moved = placed
         .splice(chainStart)
         .map((placement): Piece => ({ block: placement.block, from: 0 }));

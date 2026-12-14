@@ -157,6 +157,7 @@ export const packMasonry = (
       // A forced break inside a packing unit ends its piece in the column.
       isColumn: true,
       mustProgress: progress,
+      chainCanMove: !progress,
       hasContentAbove: false,
       marginAbove: empty ? undefined : columns[columnIndex].marginBottom,
       spaceAbove:
