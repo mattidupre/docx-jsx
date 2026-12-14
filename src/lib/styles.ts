@@ -64,6 +64,31 @@ const TEXT_BOX_BY_TRIM = {
   string
 >;
 
+/** A family name CSS reads unquoted: a sequence of identifiers. */
+const CSS_FONT_FAMILY_IDENTIFIERS_EXP = /^-?[a-z_][\w-]*(\s+-?[a-z_][\w-]*)*$/i;
+
+const isCssFontFamilyName = (name: string) =>
+  /^(".*"|'.*')$/.test(name) || CSS_FONT_FAMILY_IDENTIFIERS_EXP.test(name);
+
+/**
+ * A literal `font-family` list with each name that is not an identifier
+ * sequence quoted. `Source Sans 3` unquoted is invalid CSS, so the declaration
+ * that reads it would be dropped, while `@font-face` declares the family
+ * quoted. Variables and lists that are valid already are left as written.
+ */
+const quoteFontFamilyNames = (fontFamily: string): string => {
+  if (!fontFamily || fontFamily.startsWith('--') || fontFamily.includes('(')) {
+    return fontFamily;
+  }
+  const names = fontFamily.split(',').map((name) => name.trim());
+  if (names.every(isCssFontFamilyName)) {
+    return fontFamily;
+  }
+  return names
+    .map((name) => (isCssFontFamilyName(name) ? name : JSON.stringify(name)))
+    .join(', ');
+};
+
 /**
  * The custom properties that carry `typographyOptions` to the `*` rule of
  * {@link createStructuralStyleArray}. A fallback array becomes a `var()` chain,
@@ -78,9 +103,17 @@ export const typographyOptionsToStyleVars = (
   typographyOptions: undefined | TypographyOptions,
 ) => {
   const { textBoxTrim } = typographyOptionsToFlat(typographyOptions ?? {});
+  const cssOptions = pick(typographyOptions, ...TYPOGRAPHY_CSS_KEYS);
+  const { fontFamily } = cssOptions;
+  if (fontFamily !== undefined) {
+    cssOptions.fontFamily =
+      typeof fontFamily === 'string'
+        ? quoteFontFamilyNames(fontFamily)
+        : fontFamily.map((name) => name && quoteFontFamilyNames(name));
+  }
   return {
     ...createTypographyVars(options).encodeCssVars(
-      mapValues(pick(typographyOptions, ...TYPOGRAPHY_CSS_KEYS), (value) => {
+      mapValues(cssOptions, (value) => {
         const declaration = toVarDeclaration(value);
         return declaration && resolveRemLengths(declaration);
       }),
