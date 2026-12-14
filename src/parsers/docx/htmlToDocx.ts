@@ -1312,7 +1312,7 @@ const createDocx = async (
           ...PRE_PARAGRAPH_OPTIONS,
           ...blockParagraphOptions(),
           spacing: {
-            ...PRE_PARAGRAPH_OPTIONS?.spacing,
+            ...PRE_PARAGRAPH_OPTIONS.spacing,
             ...blockParagraphOptions()?.spacing,
           },
           ...ownKeepOptions,
@@ -1323,8 +1323,8 @@ const createDocx = async (
       }
 
       if (node.tagName === 'blockquote') {
-        const quoteIndent = BLOCKQUOTE_PARAGRAPH_OPTIONS?.indent;
-        const quoteSpacing = BLOCKQUOTE_PARAGRAPH_OPTIONS?.spacing;
+        const quoteIndent = BLOCKQUOTE_PARAGRAPH_OPTIONS.indent;
+        const quoteSpacing = BLOCKQUOTE_PARAGRAPH_OPTIONS.spacing;
         const blocks = toBlockChildren(node.children, blockParagraphOptions());
         return transformRepeatingBlocks(blocks, (children) =>
           children.map((child, index) => {

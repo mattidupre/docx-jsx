@@ -171,7 +171,7 @@ const parseStyleParagraphOptions = (
   return {
     ...paragraphOptions,
     spacing: {
-      ...paragraphOptions?.spacing,
+      ...paragraphOptions.spacing,
       ...parseLineSpacing(lineBox, { atLeast: false }),
     },
   };
@@ -227,9 +227,12 @@ export const parseVariants = (
       // its linked character style has to be declared here.
       defaultStyles[variantName] = {
         link: characterStyleId,
-        paragraph:
-          parseStyleParagraphOptions(fonts, variant, defaultTypography) ?? {},
-        run: parseTextRunOptions(fonts, variant, defaultTypography) ?? {},
+        paragraph: parseStyleParagraphOptions(
+          fonts,
+          variant,
+          defaultTypography,
+        ),
+        run: parseTextRunOptions(fonts, variant, defaultTypography),
       };
       characterStyles.push({
         id: claimStyleId(characterStyleId, variantName),
@@ -241,7 +244,7 @@ export const parseVariants = (
     } else if (isKeyOf(variantName, INTRINSIC_CHARACTER_STYLE_IDS)) {
       claimStyleId(characterStyleId, variantName);
       defaultStyles[variantName] = {
-        run: parseTextRunOptions(fonts, variant, defaultTypography) ?? {},
+        run: parseTextRunOptions(fonts, variant, defaultTypography),
       };
     } else {
       paragraphStyles.push({
@@ -270,9 +273,12 @@ export const parseVariants = (
     // `w:docDefaults`: what Word gives text no style or run formats, which is
     // what the CSS targets give it from the content root.
     defaultStyles.document = {
-      run: parseTextRunOptions(fonts, defaultTypography) ?? {},
-      paragraph:
-        parseStyleParagraphOptions(fonts, undefined, defaultTypography) ?? {},
+      run: parseTextRunOptions(fonts, defaultTypography),
+      paragraph: parseStyleParagraphOptions(
+        fonts,
+        undefined,
+        defaultTypography,
+      ),
     };
   }
 

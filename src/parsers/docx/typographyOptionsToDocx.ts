@@ -49,16 +49,6 @@ const BORDER_WIDTH_PT_MAX = 12;
 const BORDER_SPACE_PT_MIN = 0;
 const BORDER_SPACE_PT_MAX = 31;
 
-const ifTruthy = <TValue, TValueIn>(
-  valueIn: TValueIn,
-  value: TValue | { (value: TValueIn): TValue },
-) =>
-  (valueIn
-    ? typeof value === 'function'
-      ? (value as { (v: any): any })(valueIn)
-      : value
-    : undefined) as undefined | Exclude<TValue, false | 0 | '' | null>;
-
 /**
  * Strip undefined values, and collapse an object with nothing left in it to
  * undefined so it can be omitted from the docx options entirely.
@@ -144,8 +134,8 @@ const parseRunFont = (
       { fonts, documentType: 'docx' },
       { fontFamily, fontWeight, fontStyle },
     )?.src,
-    bold: ifTruthy(fontWeight, fontWeight === 'bold'),
-    italics: ifTruthy(fontStyle, fontStyle === 'italic'),
+    bold: fontWeight ? fontWeight === 'bold' : undefined,
+    italics: fontStyle ? fontStyle === 'italic' : undefined,
   };
 };
 
@@ -206,7 +196,7 @@ export const parseTextRunOptions = (
   fonts: FontsConfig,
   typographyOptions: undefined | TypographyOptions,
   inheritedTypography?: TypographyOptions,
-): undefined | IRunPropertiesOptions => {
+): IRunPropertiesOptions => {
   const {
     capHeight,
     fontSize,
@@ -229,7 +219,7 @@ export const parseTextRunOptions = (
     font,
     size:
       capHeight === undefined
-        ? ifTruthy(fontSize, parseFontSize(fontSize))
+        ? parseFontSize(fontSize)
         : toHalfPoints(
             capHeightToFontSize(
               capHeight,
@@ -244,18 +234,12 @@ export const parseTextRunOptions = (
             ),
           ),
     color: toDocxColor(color),
-    shading: ifTruthy(highlightColor, { fill: toDocxColor(highlightColor) }),
+    shading: highlightColor ? { fill: toDocxColor(highlightColor) } : undefined,
     bold,
     italics,
-    allCaps: ifTruthy(textTransform, textTransform === 'uppercase'),
-    underline: ifTruthy(
-      textDecoration,
-      textDecoration === 'underline' ? {} : undefined,
-    ),
-    strike: ifTruthy(
-      textDecoration,
-      textDecoration === 'line-through' ? true : undefined,
-    ),
+    allCaps: textTransform ? textTransform === 'uppercase' : undefined,
+    underline: textDecoration === 'underline' ? {} : undefined,
+    strike: textDecoration === 'line-through' ? true : undefined,
     superScript,
     subScript,
   } satisfies IRunPropertiesOptions);
@@ -264,7 +248,7 @@ export const parseTextRunOptions = (
 export const parseParagraphOptions = (
   fonts: FontsConfig,
   typographyOptions: undefined | TypographyOptions,
-): undefined | IParagraphPropertiesOptions => {
+): IParagraphPropertiesOptions => {
   const {
     textAlign,
     highlightColor,
@@ -280,14 +264,14 @@ export const parseParagraphOptions = (
 
   return objectValuesDefined({
     border: definedObject({
-      bottom: ifTruthy(borderBottomWidth, () =>
-        objectValuesDefined({
-          color: toDocxColor(borderBottomColor),
-          style: BorderStyle.SINGLE,
-          space: parseBorderSpace(paddingBottom),
-          size: parseBorderWidth(borderBottomWidth),
-        }),
-      ),
+      bottom: borderBottomWidth
+        ? objectValuesDefined({
+            color: toDocxColor(borderBottomColor),
+            style: BorderStyle.SINGLE,
+            space: parseBorderSpace(paddingBottom),
+            size: parseBorderWidth(borderBottomWidth),
+          })
+        : undefined,
     }),
     spacing: definedObject({
       before: marginTop && toWholeTwip(marginTop),
@@ -299,8 +283,6 @@ export const parseParagraphOptions = (
       right: marginRight && toWholeTwip(marginRight),
     }),
     alignment: textAlign && DOCX_TEXT_ALIGN[textAlign],
-    shading: ifTruthy(highlightColor, {
-      fill: toDocxColor(highlightColor),
-    }),
+    shading: highlightColor ? { fill: toDocxColor(highlightColor) } : undefined,
   } satisfies IParagraphPropertiesOptions);
 };
