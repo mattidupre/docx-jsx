@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   Bookmark,
   ExternalHyperlink,
@@ -23,13 +24,16 @@ const BOOKMARK_NAME_ESCAPED_EXP = new RegExp(
 
 const BOOKMARK_NAME_MAX_LENGTH = 40;
 
+const BOOKMARK_NAME_HASH_LENGTH = 8;
+
 /**
  * ECMA-376 bookmark names are single tokens: they begin with a letter or an
  * underscore, hold only letters, digits and underscores, and Word keeps at most
  * 40 characters of one. Every other character is escaped as `U` plus its four
  * hex digit code unit -- and a literal `U` as `UU` -- the same reversible
- * scheme the variant style ids use, so two ids can never collide and an id
- * never shifts when another one is added.
+ * scheme the variant style ids use, so two ids never collide and an id never
+ * shifts when another one is added. A name longer than Word keeps is cut
+ * short and ends in a hash of the whole id instead, which keeps it unique.
  *
  * @example
  * toBookmarkName('cetology'); // 'cetology'
@@ -50,7 +54,14 @@ const toBookmarkName = (id: string): string => {
   // rather than escaped, which would push the readable part out of the 40
   // characters Word keeps.
   const named = /^[0-9]/.test(escaped) ? `_${escaped}` : escaped;
-  return named.slice(0, BOOKMARK_NAME_MAX_LENGTH);
+  if (named.length <= BOOKMARK_NAME_MAX_LENGTH) {
+    return named;
+  }
+  const hash = createHash('sha256')
+    .update(id)
+    .digest('hex')
+    .slice(0, BOOKMARK_NAME_HASH_LENGTH);
+  return `${named.slice(0, BOOKMARK_NAME_MAX_LENGTH - BOOKMARK_NAME_HASH_LENGTH - 1)}_${hash}`;
 };
 
 /** An `<a>`: a hyperlink to its `href`, marked as a bookmark by its `id`. */
