@@ -217,6 +217,26 @@ const renderPages = async (
   const shadowStyleSheet = new CSSStyleSheet();
   shadowStyleSheet.replaceSync(PAGE_SHADOW_STYLES);
 
+  // An image sized on one axis takes its height from the loaded file, so the
+  // images of the content, headers and footers are decoded before anything
+  // is measured. A failed image keeps the size it has.
+  const stacks = createStackElements(stacksOptions);
+  await Promise.all(
+    [
+      ...stacks.map(({ element }) => element),
+      ...stacksOptions.flatMap(({ layouts }) =>
+        Object.values(layouts).flatMap(({ header, footer }) => [
+          header,
+          footer,
+        ]),
+      ),
+    ].flatMap((node) =>
+      Array.from(node?.querySelectorAll('img') ?? [], (image) =>
+        image.decode().catch(() => undefined),
+      ),
+    ),
+  );
+
   // Create a temporary element in which to lay out the page templates. The
   // Fragmenter measures content in a shadow root of its own, and the page
   // chrome lives in each page element's.
@@ -254,7 +274,7 @@ const renderPages = async (
     {
       const pageTemplates: Array<PageTemplate> = [];
       const layout = await fragmenter.toPages({
-        stacks: createStackElements(stacksOptions),
+        stacks,
         onPageStart: ({ pageIndex, stackIndex, first }) => {
           const {
             margin,
