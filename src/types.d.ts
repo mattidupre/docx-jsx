@@ -1,3 +1,4 @@
 declare module '*?source' {
-  export = string;
+  const source: string;
+  export default source;
 }
