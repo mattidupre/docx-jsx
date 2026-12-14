@@ -89,31 +89,31 @@ type ReadFontFile =
  * outlines) as a single font, not a collection or a web font.
  */
 const readFontFile = (data: Uint8Array, label: string): ReadFontFile => {
-  let fontOrCollection: ReturnType<typeof create>;
+  // A file that parses can still lack a table read here, such as OS/2.
   try {
-    fontOrCollection = create(Buffer.from(data));
+    const fontOrCollection = create(Buffer.from(data));
+    if (fontOrCollection.isCollection || fontOrCollection.type !== 'TTF') {
+      console.warn(
+        `The ${label} is not a single TrueType or OpenType font; the DOCX cannot name it.`,
+      );
+      return { wordFont: undefined };
+    }
+    const font = fontOrCollection;
+    const fontName = font.getName('fontFamily');
+    if (!fontName) {
+      console.warn(`The ${label} has no family name; the DOCX cannot name it.`);
+      return { wordFont: undefined };
+    }
+    const { bold, italic } = font['OS/2'].fsSelection;
+    return {
+      wordFont: { fontName, bold, italic },
+      font,
+      embeddable: isEmbeddable(font),
+    };
   } catch (error) {
     console.warn(`Cannot read the ${label}; the DOCX cannot name it.`, error);
     return { wordFont: undefined };
   }
-  if (fontOrCollection.isCollection || fontOrCollection.type !== 'TTF') {
-    console.warn(
-      `The ${label} is not a single TrueType or OpenType font; the DOCX cannot name it.`,
-    );
-    return { wordFont: undefined };
-  }
-  const font = fontOrCollection;
-  const fontName = font.getName('fontFamily');
-  if (!fontName) {
-    console.warn(`The ${label} has no family name; the DOCX cannot name it.`);
-    return { wordFont: undefined };
-  }
-  const { bold, italic } = font['OS/2'].fsSelection;
-  return {
-    wordFont: { fontName, bold, italic },
-    font,
-    embeddable: isEmbeddable(font),
-  };
 };
 
 const isSameData = (a: Uint8Array, b: Uint8Array) =>
