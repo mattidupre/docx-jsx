@@ -428,7 +428,7 @@ export const mapHtmlToDocument = <TContent>(
             !isChildOfElementType(parentElementTypes, 'header') &&
             !isChildOfElementType(parentElementTypes, 'footer')
           ) {
-            throw new TypeError('Counter must be a child of header of footer.');
+            throw new TypeError('Counter must be a child of header or footer.');
           }
         }
 
