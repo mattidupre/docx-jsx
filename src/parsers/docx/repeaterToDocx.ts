@@ -111,7 +111,8 @@ export class RepeaterTableCell extends TableCell {
   }) {
     super({ ...options, children: [] });
     this.root.push(...children);
-    if (children.at(-1) instanceof RepeatingBlock) {
+    const last = children.at(-1);
+    if (last instanceof RepeatingBlock || last instanceof Table) {
       // Keep Word's cell-ending paragraph, without adding a normal-height blank line.
       this.root.push(
         new Paragraph({
