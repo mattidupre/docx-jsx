@@ -12,7 +12,6 @@ import {
   BreakAvoid,
   type DocumentProviderProps,
   IfEnvironment,
-  Svg,
   TabSplit,
   Bookmark,
   Divider,
@@ -24,8 +23,6 @@ import {
 } from '../reactComponents';
 import { createMockVariantsConfig } from './mockVariantsConfig';
 import { MOCK_IMAGE_DATA_URL } from './mockImage';
-
-let LONG_TEXT: ReadonlyArray<string>;
 
 /**
  * Fixed so every render of the fixture produces byte-identical output.
@@ -175,23 +172,8 @@ export function MockDocument({
           header: '0.5in',
           bottom: '1in',
         }}
-        // continuous
       >
         <p>{`Generated at ${GENERATED_AT}`}</p>
-
-        {/* <Svg
-          version="1.1"
-          width="300"
-          height="200"
-          xmlns="http://www.w3.org/2000/svg"
-          id="temp"
-        >
-          <rect width="100%" height="100%" fill="red" />
-          <circle cx="150" cy="100" r="80" fill="green" />
-          <text x="150" y="125" fontSize="60" textAnchor="middle" fill="white">
-            SVG
-          </text>
-        </Svg> */}
 
         <h1>Heading 1</h1>
         <h2>Heading 2</h2>
@@ -533,7 +515,7 @@ function LongText() {
   );
 }
 
-LONG_TEXT = `CHAPTER 1. Loomings.
+const LONG_TEXT: ReadonlyArray<string> = `CHAPTER 1. Loomings.
 
 Call me Ishmael. Some years ago—never mind how long precisely—having
 little or no money in my purse, and nothing particular to interest me
