@@ -162,6 +162,9 @@ const NO_BREAK_SPACE = '\u00a0';
 
 const WHITESPACE_EXP = /\s/g;
 
+/** The white space CSS collapses, which leaves out the no-break space. */
+const COLLAPSIBLE_WHITESPACE_EXP = /[ \t\r\n\f]+/g;
+
 /**
  * The tags CSS sets in a monospaced font. Word resolves no generic family, so
  * their runs name the fixed pitch font every Word installation ships.
@@ -366,9 +369,12 @@ const createDocx = async (
           ]);
       }
 
+      // Any other text collapses each run of spaces, tabs and newlines to
+      // one space, as CSS does.
+      const text = value.replace(COLLAPSIBLE_WHITESPACE_EXP, ' ');
       return new TextRun({
         ...runOptions,
-        text: whiteSpace === 'nowrap' ? toPreservedText(value) : value,
+        text: whiteSpace === 'nowrap' ? toPreservedText(text) : text,
       });
     }
 
