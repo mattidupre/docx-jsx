@@ -43,7 +43,7 @@ export type ConfigByElementType = {
     width?: UnitsSize;
     height?: UnitsSize;
     alt: string;
-    align?: 'left' | 'center' | 'right';
+    align?: TableAlign;
   };
   divider: {
     color: Color;
