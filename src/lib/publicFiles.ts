@@ -38,9 +38,10 @@ export type PublicFile =
 /**
  * Where the browser would have fetched `src` from, read from disk instead: a
  * `data:` URL, the file under `publicDirectory` (tried first), or an absolute
- * path. The PDF target's request interception reads the decoded path of each
- * request through this function, so the same `src` resolves to the same file
- * there. When nothing matches, the paths that were tried.
+ * path. The PDF target's request interception passes the decoded URL path of
+ * each request, without query or hash, while the DOCX target passes the
+ * authored `src`, so the two resolve the same file only for a plain path or a
+ * `data:` URL. When nothing matches, the paths that were tried.
  *
  * `label` names the file in the error a malformed data URL throws.
  */

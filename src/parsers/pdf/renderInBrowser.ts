@@ -77,7 +77,10 @@ export const renderInBrowser = async <TResult>(
       }
       // Read before responding: a request that is neither responded to nor
       // continued leaves the page waiting until it times out. The DOCX target
-      // and the font metrics read the same `src` through the same function.
+      // and the font metrics read through the same function, but with the
+      // authored `src`, while this reads the request's decoded URL path,
+      // without query or hash: the two agree only for a plain path or a
+      // `data:` URL.
       const { data } = await readPublicFile(src, {
         publicDirectory,
         label: 'file',
