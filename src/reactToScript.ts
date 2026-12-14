@@ -3,5 +3,5 @@ import { htmlToScript, type HtmlToScriptOptions } from './parsers/script';
 
 export const reactToScript = (
   DocumentRoot: DocumentRootComponent,
-  options: HtmlToScriptOptions,
+  options: HtmlToScriptOptions = {},
 ) => htmlToScript(reactToHtml(DocumentRoot, 'pdf'), options);
