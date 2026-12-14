@@ -198,8 +198,8 @@ describe('isKeyOf', () => {
   test('reports whether the key is present', () => {
     expect(isKeyOf('a', { a: 1 })).toBe(true);
     expect(isKeyOf('b', { a: 1 })).toBe(false);
-    // `in` walks the prototype chain.
-    expect(isKeyOf('toString', { a: 1 })).toBe(true);
+    // Only own keys count, not those of the prototype chain.
+    expect(isKeyOf('toString', { a: 1 })).toBe(false);
   });
 });
 
@@ -211,6 +211,7 @@ describe('getValueOf', () => {
   test('returns undefined for a missing or undefined key', () => {
     expect(getValueOf({ a: 1 }, 'b')).toBeUndefined();
     expect(getValueOf({ a: 1 }, undefined)).toBeUndefined();
+    expect(getValueOf({ a: 1 }, 'toString')).toBeUndefined();
   });
 });
 

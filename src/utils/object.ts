@@ -80,7 +80,7 @@ export const mergeWithDefault = <T>(
 export const isKeyOf = <TValue extends KeyedObject>(
   key: any,
   value: TValue,
-): key is keyof TValue => key in value;
+): key is keyof TValue => Object.hasOwn(value, key);
 
 /**
  * Fixes TypeScripts stubborn index errors.
@@ -92,7 +92,9 @@ export const getValueOf = <
   value: TValue,
   key: TKey,
 ) =>
-  value[key as keyof TValue] as If<
+  (key !== undefined && Object.hasOwn(value, key)
+    ? value[key as keyof TValue]
+    : undefined) as If<
     IsAny<TKey>,
     undefined | TValue[keyof TValue],
     TKey extends keyof TValue ? TValue[TKey] : undefined | TValue[keyof TValue]
