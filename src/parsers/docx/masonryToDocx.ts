@@ -41,7 +41,7 @@ export class MasonryContent {
 }
 
 /** A break between two units: to the next column (`count` times) or page. */
-export type MasonryBreak = { kind: 'column'; count: number } | { kind: 'page' };
+type MasonryBreak = { kind: 'column'; count: number } | { kind: 'page' };
 
 export const MISSING_MASONRY_LAYOUT_MESSAGE =
   "The document has masonry columns (`columns.fill: 'masonry'`), whose order comes from laying the document out. Pass a `browser` to `reactToDocx`, as to `reactToPdf`.";
