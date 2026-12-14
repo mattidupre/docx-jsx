@@ -18,9 +18,9 @@ import {
   INTRINSIC_TYPOGRAPHY_OPTIONS,
   assignTypographyOptions,
 } from '../entities';
-import { mapHtml, type MapElement } from '../utils/mapHtml/mapHtml';
 import { getValueOf } from '../utils/object';
 import { isValueInArray } from '../utils/array';
+import { mapHtml, type MapElement } from './mapHtml';
 
 const CONTENT_ELEMENT_TYPES = [
   'repeater',

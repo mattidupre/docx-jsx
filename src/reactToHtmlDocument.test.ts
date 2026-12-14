@@ -4,7 +4,7 @@ import { reactToHtmlDocument } from './reactToHtmlDocument';
 import { MOCK_BOOKMARK_ID, MockDocument } from './fixtures/mockDocument';
 import { MOCK_IMAGE_DATA_URL } from './fixtures/mockImage';
 import { writeTestFile } from './fixtures/writeTestFile';
-import { mapHtml } from './utils/mapHtml/mapHtml';
+import { mapHtml } from './lib/mapHtml';
 import { ELEMENT_DATA_ATTRIBUTES } from './entities/documentNames';
 
 const RAW_CONTAINER_OPEN = '<div id="raw" style="display: none;">';

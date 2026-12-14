@@ -3,7 +3,7 @@ import {
   decodeElementData,
   isElementOfType,
 } from '../../entities';
-import { mapHtml } from '../../utils/mapHtml/mapHtml';
+import { mapHtml } from '../../lib/mapHtml';
 import { readPublicFile } from '../../lib/publicFiles';
 import { toPx } from './entities';
 

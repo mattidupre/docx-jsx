@@ -7,7 +7,7 @@ import {
   decodeElementData,
 } from '../entities';
 import { reactToHtml } from '../lib/reactToHtml';
-import { mapHtml } from '../utils/mapHtml/mapHtml';
+import { mapHtml } from '../lib/mapHtml';
 import { ContentProvider } from './ContentProvider';
 import { Typography, type TypographyProps } from './Typography';
 

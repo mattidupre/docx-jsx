@@ -6,7 +6,7 @@ import {
 } from '../entities';
 import { reactToHtml } from '../lib/reactToHtml';
 import { mockFonts } from '../fixtures/mockFonts';
-import { mapHtml } from '../utils/mapHtml/mapHtml';
+import { mapHtml } from '../lib/mapHtml';
 import { DocumentProvider } from './DocumentProvider';
 import { Stack } from './Stack';
 import { Typography } from './Typography';
