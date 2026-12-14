@@ -617,7 +617,6 @@ const createDocx = async (
 
       if (element.elementType === 'table') {
         return tableToDocx(node, element.elementOptions, {
-          fonts,
           tableRules: resolveFragmentationRules(
             elementsContext.document?.fragmentation,
           ).tables,
@@ -625,6 +624,13 @@ const createDocx = async (
           keepChildrenTogether,
           repeaters,
         });
+      }
+
+      if (element.elementType === 'tableCell') {
+        // Bare text in a cell is gathered into a paragraph of its own. A
+        // cell's own typography -- and the row's, which it inherits --
+        // reaches Word as the properties of that paragraph, its line included.
+        node.children = toBlockChildren(node.children, blockParagraphOptions());
       }
 
       if (

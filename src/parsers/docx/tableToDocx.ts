@@ -16,7 +16,6 @@ import type {
   ConfigByElementType,
   ElementData,
   ElementType,
-  FontsConfig,
   TableAlign,
   TableBorderStyle,
   TableBordersConfig,
@@ -27,7 +26,6 @@ import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
 import { isObject } from '../../utils/utilities';
 import { toBorderWidthEighths, toWholeTwip } from './entities';
 import { toDocxColor } from './toDocxColor';
-import { parseParagraphOptions } from './typographyOptionsToDocx';
 import { toCellChildren } from './paragraphToDocx';
 import { RepeaterTableCell, type RepeaterFactory } from './repeaterToDocx';
 
@@ -158,7 +156,6 @@ const toColumnWidthsTwip = (
 };
 
 type TableToDocxOptions = {
-  fonts: FontsConfig;
   /** The width of one line of text, in twips: the page or column text width. */
   contentWidthTwip: number;
   /** The table sits inside a `BreakAvoid`. */
@@ -186,7 +183,6 @@ export const tableToDocx = (
     repeatHeader,
   }: ConfigByElementType['table'],
   {
-    fonts,
     contentWidthTwip,
     keepChildrenTogether,
     tableRules,
@@ -307,12 +303,6 @@ export const tableToDocx = (
             : toWidthOption(cellWidth),
         children: [
           ...toCellChildren(cellNode.children, {
-            // A cell's own typography -- and the row's, which it inherits --
-            // reaches Word as the properties of the paragraphs inside it.
-            paragraphOptions: parseParagraphOptions(
-              fonts,
-              cellNode.data.elementsContext.contentOptions,
-            ),
             keepLines: keepChildrenTogether,
           }),
         ],
