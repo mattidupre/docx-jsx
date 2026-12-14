@@ -64,6 +64,31 @@ const TEXT_BOX_BY_TRIM = {
   string
 >;
 
+/** A family name CSS reads unquoted: a sequence of identifiers. */
+const CSS_FONT_FAMILY_IDENTIFIERS_EXP = /^-?[a-z_][\w-]*(\s+-?[a-z_][\w-]*)*$/i;
+
+const isCssFontFamilyName = (name: string) =>
+  /^(".*"|'.*')$/.test(name) || CSS_FONT_FAMILY_IDENTIFIERS_EXP.test(name);
+
+/**
+ * A literal `font-family` list with each name that is not an identifier
+ * sequence quoted. `Source Sans 3` unquoted is invalid CSS, so the declaration
+ * that reads it would be dropped, while `@font-face` declares the family
+ * quoted. Variables and lists that are valid already are left as written.
+ */
+const quoteFontFamilyNames = (fontFamily: string): string => {
+  if (!fontFamily || fontFamily.startsWith('--') || fontFamily.includes('(')) {
+    return fontFamily;
+  }
+  const names = fontFamily.split(',').map((name) => name.trim());
+  if (names.every(isCssFontFamilyName)) {
+    return fontFamily;
+  }
+  return names
+    .map((name) => (isCssFontFamilyName(name) ? name : JSON.stringify(name)))
+    .join(', ');
+};
+
 /**
  * The custom properties that carry `typographyOptions` to the `*` rule of
  * {@link createStructuralStyleArray}. A fallback array becomes a `var()` chain,
@@ -78,9 +103,17 @@ export const typographyOptionsToStyleVars = (
   typographyOptions: undefined | TypographyOptions,
 ) => {
   const { textBoxTrim } = typographyOptionsToFlat(typographyOptions ?? {});
+  const cssOptions = pick(typographyOptions, ...TYPOGRAPHY_CSS_KEYS);
+  const { fontFamily } = cssOptions;
+  if (fontFamily !== undefined) {
+    cssOptions.fontFamily =
+      typeof fontFamily === 'string'
+        ? quoteFontFamilyNames(fontFamily)
+        : fontFamily.map((name) => name && quoteFontFamilyNames(name));
+  }
   return {
     ...createTypographyVars(options).encodeCssVars(
-      mapValues(pick(typographyOptions, ...TYPOGRAPHY_CSS_KEYS), (value) => {
+      mapValues(cssOptions, (value) => {
         const declaration = toVarDeclaration(value);
         return declaration && resolveRemLengths(declaration);
       }),
@@ -124,11 +157,7 @@ const withCapHeightFontSize = (
 
 const DEFAULT_VARS: CssRuleDeclarations = {
   fontSize: `${ROOT_FONT_SIZE_PX}px`,
-  borderWidth: 0,
-  borderTopWidth: 0,
-  borderRightWidth: 0,
   borderBottomWidth: 0,
-  borderLeftWidth: 0,
 };
 
 const DIRECT_PARAGRAPH_STYLES = {
@@ -225,18 +254,26 @@ export const createFontFaceString = ({
 /**
  * The declarations the browser needs for a tag of
  * {@link INTRINSIC_TYPOGRAPHY_OPTIONS}, which the DOCX mapper applies to the
- * same tag as run properties. Super- and subscript are not CSS keys, so they
- * are translated to the `vertical-align` a user agent would give the tag --
- * declared rather than inherited from the user agent, which a host page's reset
- * may have removed.
+ * same tag as run properties. Weight and style are assigned as the variables
+ * the `*` rule reads, as the heading rules do, so the element's own options and
+ * variant still win over them. Text decoration is declared directly: an
+ * inherited variable would draw the line again under every descendant. Super-
+ * and subscript are not CSS keys, so they are translated to the
+ * `vertical-align` a user agent would give the tag -- declared rather than
+ * inherited from the user agent, which a host page's reset may have removed.
  */
 const intrinsicTypographyToCss = (
+  options: { prefixes: Pick<PrefixesConfig, 'cssVariable'> },
   typographyOptions: TypographyOptions,
-): CSSProperties => {
-  const { superScript, subScript, ...cssOptions } =
+): CssRuleDeclarations => {
+  const { superScript, subScript, textDecoration } =
     typographyOptionsToFlat(typographyOptions);
   return {
-    ...pick(cssOptions, ...TYPOGRAPHY_CSS_KEYS),
+    ...typographyOptionsToStyleVars(
+      options,
+      pick(typographyOptions, 'fontWeight', 'fontStyle'),
+    ),
+    ...(textDecoration && { textDecoration }),
     ...(superScript && { verticalAlign: 'super' }),
     ...(subScript && { verticalAlign: 'sub' }),
   };
@@ -246,10 +283,13 @@ const intrinsicTypographyToCss = (
  * One `:where()` rule per distinct set of declarations, in table order, so
  * tags that mean the same thing (`b` and `strong`) share a rule.
  */
-const createIntrinsicTagRules = (): CssRulesArray => {
+const createIntrinsicTagRules = (options: {
+  prefixes: Pick<PrefixesConfig, 'cssVariable'>;
+}): CssRulesArray => {
   const rulesByCss = new Map<string, CssRuleTuple>();
   for (const tagName in INTRINSIC_TYPOGRAPHY_OPTIONS) {
     const css = intrinsicTypographyToCss(
+      options,
       getValueOf(INTRINSIC_TYPOGRAPHY_OPTIONS, tagName) ?? {},
     );
     const key = JSON.stringify(css);
@@ -306,7 +346,7 @@ export const createStructuralStyleArray = (options: {
     },
   ]);
 
-  rules.push(...createIntrinsicTagRules());
+  rules.push(...createIntrinsicTagRules({ prefixes }));
 
   rules.push(
     [
@@ -408,23 +448,28 @@ export const createVariantStyleArray = (options: {
     rules.push([':where(:scope)', toStyleVars(defaultTypography)]);
   }
 
-  // Variant vars are attached to variant class names .[prefix]-[variant-name]
-  for (const variantName in variants) {
-    const intrinsicSelector =
+  const variantRules = Object.keys(variants).map((variantName) => ({
+    variantName,
+    intrinsicSelector:
       getValueOf(INTRINSIC_VARIANT_SELECTORS, variantName) ??
-      getValueOf(INTRINSIC_VARIANT_TAG_NAMES, variantName);
+      getValueOf(INTRINSIC_VARIANT_TAG_NAMES, variantName),
+    styleVars: toStyleVars(variants[variantName]),
+  }));
 
-    const variantSelectors = [
-      `:where(.${variantNameToClassName({ prefixes }, variantName)})`,
-      intrinsicSelector ? `:where(${intrinsicSelector})` : [],
-    ].flat();
+  // Variant tags set variant CSS vars. They come before every variant class,
+  // so an element's explicit variant wins over a variant bound to its tag, as
+  // it does in `resolveBlockTypography`.
+  for (const { intrinsicSelector, styleVars } of variantRules) {
+    if (intrinsicSelector) {
+      rules.push([`:where(${intrinsicSelector})`, styleVars]);
+    }
+  }
 
-    const variantSelectorSelf = variantSelectors.join(', ');
-
+  // Variant vars are attached to variant class names .[prefix]-[variant-name]
+  for (const { variantName, styleVars } of variantRules) {
     rules.push([
-      // Variant tags set variant CSS vars.
-      variantSelectorSelf,
-      toStyleVars(variants[variantName]),
+      `:where(.${variantNameToClassName({ prefixes }, variantName)})`,
+      styleVars,
     ]);
   }
 

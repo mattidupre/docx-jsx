@@ -423,11 +423,6 @@ describe('createStyleString in a browser', () => {
     });
   });
 
-  /**
-   * The DOCX target applies Word's `Hyperlink` character style only inside an
-   * `<a href>`, so the stylesheet has to draw the same line: an `<a>` with no
-   * `href` is a `Bookmark`, an anchor target rather than a link.
-   */
   it('trims the text box of paragraphs only', async () => {
     const computed = await harness.evaluate(async (api) => {
       const styleSheet = new CSSStyleSheet();
@@ -463,6 +458,11 @@ describe('createStyleString in a browser', () => {
     });
   });
 
+  /**
+   * The DOCX target applies Word's `Hyperlink` character style only inside an
+   * `<a href>`, so the stylesheet has to draw the same line: an `<a>` with no
+   * `href` is a `Bookmark`, an anchor target rather than a link.
+   */
   it('applies the hyperlink variant to links but not to anchor targets', async () => {
     const computed = await harness.evaluate(async (api) => {
       const styleSheet = new CSSStyleSheet();
