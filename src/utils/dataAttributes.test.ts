@@ -22,6 +22,7 @@ describe('encodeDataAttributeValue', () => {
 describe('decodeDataAttributeValue', () => {
   const SUBJECTS = [
     'htmltag',
+    'Job Title',
     { size: { width: '5in' } },
     { fontFamily: 'Times New Roman, serif' },
     ['--brand', '#00dddd'],

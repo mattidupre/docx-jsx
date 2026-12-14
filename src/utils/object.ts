@@ -59,20 +59,7 @@ export const extendDefined = <T extends KeyedObject>(
 export const mergeWithDefault = <T>(
   defaultValue: T,
   ...values: ReadonlyArray<undefined | PartialDeep<T>>
-) => merge({}, defaultValue, ...values);
-
-// export const mapAssign = <TOut extends KeyedObject, TIn = unknown>(
-//   values: ReadonlyArray<TIn>,
-//   callback: (value: TIn) => TOut,
-// ): TOut => {
-//   const target = (isKeyedObject(values[0]) ? values[0] : {}) as TOut;
-//   return assignDefined(
-//     target,
-//     ...values.map((value) =>
-//       isKeyedObject(value) ? callback(value) : undefined,
-//     ),
-//   );
-// };
+): T => merge({}, defaultValue, ...values);
 
 /**
  * Gets Fixes TypeScripts stubborn index errors.
@@ -80,7 +67,7 @@ export const mergeWithDefault = <T>(
 export const isKeyOf = <TValue extends KeyedObject>(
   key: any,
   value: TValue,
-): key is keyof TValue => key in value;
+): key is keyof TValue => Object.hasOwn(value, key);
 
 /**
  * Fixes TypeScripts stubborn index errors.
@@ -92,38 +79,13 @@ export const getValueOf = <
   value: TValue,
   key: TKey,
 ) =>
-  value[key as keyof TValue] as If<
+  (key !== undefined && Object.hasOwn(value, key)
+    ? value[key as keyof TValue]
+    : undefined) as If<
     IsAny<TKey>,
     undefined | TValue[keyof TValue],
     TKey extends keyof TValue ? TValue[TKey] : undefined | TValue[keyof TValue]
   >;
-
-/**
- * Returns an object with no nested plain object children.
- * Other children (e.g., arrays, functions) are left as-is.
- */
-export const joinNestedKeys = (
-  object: KeyedObject,
-  separator: string,
-): KeyedObject => {
-  const newObject: KeyedObject = {};
-  for (const key in object) {
-    const value = object[key];
-    if (typeof value === 'function' || !isKeyedObject(value)) {
-      newObject[key] = value;
-    } else {
-      const childObject = joinNestedKeys(value, separator);
-      for (const subKey in childObject) {
-        const parsedKey = `${key}${separator}${subKey}`;
-        if (parsedKey in object) {
-          throw new Error(`Key ${parsedKey} already exists in object`);
-        }
-        newObject[parsedKey] = childObject[subKey];
-      }
-    }
-  }
-  return newObject;
-};
 
 /**
  * If value is a keyed object return value[key], otherwise return value.

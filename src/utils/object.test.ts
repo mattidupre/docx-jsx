@@ -6,53 +6,11 @@ import {
   getValueOf,
   isKeyOf,
   isKeyedObject,
-  joinNestedKeys,
   mergeWithDefault,
   objectValuesDefined,
 } from './object';
 
 const MOCK_FUNCTION = Object.freeze(function () {});
-
-describe('joinNestedKeys', () => {
-  test('passing deep object', () => {
-    expect(
-      joinNestedKeys(
-        {
-          a: 'a_a',
-          b: {
-            b_a: 'b_a_a',
-            b_b: { b_b_a: 'b_b_a_a' },
-            b_c: null,
-            b_d: ['b_d_1', 'b_d_2', 'b_d_3'],
-          },
-          c: undefined,
-          d: ['d_1', 'd_2', 'd_3'],
-          e: MOCK_FUNCTION,
-        } as const,
-        '--',
-      ),
-    ).toEqual({
-      a: 'a_a',
-      'b--b_a': 'b_a_a',
-      'b--b_b--b_b_a': 'b_b_a_a',
-      'b--b_c': null,
-      'b--b_d': ['b_d_1', 'b_d_2', 'b_d_3'],
-      c: undefined,
-      d: ['d_1', 'd_2', 'd_3'],
-      e: MOCK_FUNCTION,
-    });
-  });
-
-  test('rejects a flattened key that already exists', () => {
-    expect(() => joinNestedKeys({ 'a--b': 1, a: { b: 2 } }, '--')).toThrow(
-      Error,
-    );
-  });
-
-  test('leaves a flat object untouched', () => {
-    expect(joinNestedKeys({ a: 1, b: null }, '--')).toEqual({ a: 1, b: null });
-  });
-});
 
 describe('isKeyedObject', () => {
   const SUBJECTS = [
@@ -198,8 +156,8 @@ describe('isKeyOf', () => {
   test('reports whether the key is present', () => {
     expect(isKeyOf('a', { a: 1 })).toBe(true);
     expect(isKeyOf('b', { a: 1 })).toBe(false);
-    // `in` walks the prototype chain.
-    expect(isKeyOf('toString', { a: 1 })).toBe(true);
+    // Only own keys count, not those of the prototype chain.
+    expect(isKeyOf('toString', { a: 1 })).toBe(false);
   });
 });
 
@@ -211,6 +169,7 @@ describe('getValueOf', () => {
   test('returns undefined for a missing or undefined key', () => {
     expect(getValueOf({ a: 1 }, 'b')).toBeUndefined();
     expect(getValueOf({ a: 1 }, undefined)).toBeUndefined();
+    expect(getValueOf({ a: 1 }, 'toString')).toBeUndefined();
   });
 });
 

@@ -6,36 +6,6 @@ import { type TypographyOptions, typographyOptionsToFlat } from './typography';
 
 export type FontFamily = string;
 
-// const FONT_FAMILY_FALLBACKS = [
-//   'serif',
-//   'sans-serif',
-//   'monospace',
-//   // 'cursive',
-//   // 'fantasy',
-//   // 'system-ui',
-//   // 'ui-serif',
-//   // 'ui-sans-serif',
-//   // 'ui-monospace',
-//   // 'ui-rounded',
-//   // 'math',
-//   // 'emoji',
-//   // 'fangsong' // (Chinese)
-// ] as const;
-
-// type FontFamilyFallback = (typeof FONT_FAMILY_FALLBACKS)[number];
-
-// const FONT_FAMILY_FALLBACKS_MS_OFFICE = {
-//   serif: 'Cambria',
-//   'sans-serif': 'Calibri',
-//   monospace: 'Courier New',
-// } as const satisfies {
-//   [K in FontFamilyFallback]: keyof {
-//     [F in keyof FontsMsOffice as [FontsMsOffice[F]['type']] extends [K]
-//       ? F
-//       : never]: never;
-//   };
-// };
-
 type FontFormat =
   | 'collection'
   | 'embedded-opentype'
@@ -147,7 +117,8 @@ export const toFontFamilyName = (
 ): undefined | FontFamily => {
   // TODO: Handle fallbacks.
   const [fontFamilyName] = fontFamily?.trim().split(/\s*,\s*/) ?? [];
-  return fontFamilyName || undefined;
+  // CSS allows a quoted family name; the configured fonts are keyed unquoted.
+  return fontFamilyName?.replace(/^(["'])(.*)\1$/, '$2') || undefined;
 };
 
 /**
@@ -256,7 +227,7 @@ type FontsMsOffice = {
   Chiller: { type: 'fantasy' };
   'Cochocib Script Latin Pro': { type: 'cursive' };
   'Colonna MT': { type: 'fantasy' };
-  'sans-serif Sans MS': { type: 'sans-serif' };
+  'Comic Sans MS': { type: 'sans-serif' };
   Congenial: { type: 'sans-serif' };
   Consolas: { type: 'sans-serif' };
   Constantia: { type: 'serif' };

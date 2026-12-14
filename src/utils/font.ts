@@ -1,5 +1,4 @@
-import { capitalize } from 'lodash';
-import { indexesOf, joinArrayStrings } from './array';
+import { indexesOf } from './array';
 import { getSubOrSelf } from './object';
 
 export type FontWeight = number | `${number}` | 'normal' | 'bold';
@@ -42,21 +41,6 @@ export const isFontWeightBoldish = (
 ) => {
   const weight = getSubOrSelf('fontWeight', fontWeight);
   return fontWeightToInteger(weight) > 500;
-};
-
-export const createFontFaceName = (
-  fontFamily: string,
-  { fontWeight, fontStyle = 'normal' }: FontFaceOptions,
-) => {
-  const fontWeightInteger = fontWeightToInteger(fontWeight);
-  return joinArrayStrings(
-    [
-      fontFamily,
-      fontWeightInteger === 400 ? 'Regular' : fontWeightInteger,
-      fontStyle === 'normal' ? undefined : capitalize(fontStyle),
-    ],
-    '-',
-  );
 };
 
 export const isFontStyleItalicish = (
@@ -206,54 +190,12 @@ export const matchFontFace = <TFont extends FontFaceOptions>(
       }
     }
 
-    // Remove the fonts from the cloned array for the next run.
-    for (const matchedIndex of matchedFontWeightIndexes) {
+    // Remove the fonts from the cloned array for the next run, last index
+    // first so that each splice leaves the indexes still to remove in place.
+    for (const matchedIndex of matchedFontWeightIndexes.toReversed()) {
       remainingFontFaces.splice(matchedIndex, 1);
     }
   }
 
   return italicishMatch ?? defaultMatch;
-};
-
-/**
- * Allows awaiting any in-progress font-loading operations.
- */
-export const createFontListener = () => {
-  const handle = { isFontsLoading: false } as {
-    isFontsLoading: boolean;
-    reset: () => void;
-    waitForFonts: () => Promise<null>;
-  };
-  const handleFontsLoading = () => {
-    handle.isFontsLoading = true;
-  };
-  const handleFontsError = () => {
-    handle.isFontsLoading = false;
-  };
-  const handleFontsLoaded = () => {
-    handle.isFontsLoading = false;
-  };
-  document.fonts.addEventListener('loading', handleFontsLoading);
-  document.fonts.addEventListener('loadingerror', handleFontsError);
-  document.fonts.addEventListener('loadingdone', handleFontsLoaded);
-  handle.reset = () => {
-    document.fonts.removeEventListener('loading', handleFontsLoading);
-    document.fonts.removeEventListener('loadingerror', handleFontsError);
-    document.fonts.removeEventListener('loadingdone', handleFontsLoaded);
-  };
-  handle.waitForFonts = () => {
-    if (!handle.isFontsLoading) {
-      return Promise.resolve(null);
-    }
-    return new Promise((resolve) => {
-      function handleFontsReady() {
-        document.fonts.removeEventListener('loadingerror', handleFontsReady);
-        document.fonts.removeEventListener('loadingdone', handleFontsReady);
-        resolve(null);
-      }
-      document.fonts.addEventListener('loadingerror', handleFontsReady);
-      document.fonts.addEventListener('loadingdone', handleFontsReady);
-    });
-  };
-  return handle;
 };
