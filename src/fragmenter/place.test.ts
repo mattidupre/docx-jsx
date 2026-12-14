@@ -900,6 +900,46 @@ describe('columns', () => {
     ).toEqual([5, 5]);
   });
 
+  test('keeps a keep chain together in a box that need not progress', () => {
+    const region = regionOf('balance');
+    // A group that fits one column stays in it when the columns balance.
+    const group = run([
+      {
+        blocks: [
+          atomic(30, { region, keepLines: true, keepNext: true }),
+          atomic(30, { region, keepLines: true, keepNext: true }),
+          atomic(30, { region, keepLines: true }),
+        ],
+      },
+    ]);
+    expect(describePages(group.pages)).toEqual([
+      ['columns(0.0[0-1] 0.1[0-1] 0.2[0-1])'],
+    ]);
+    // So does a heading with the paragraph it keeps with.
+    const heading = run([
+      {
+        blocks: [
+          text(1, { region, keepNext: true }),
+          text(6, { region, keepLines: true }),
+        ],
+      },
+    ]);
+    expect(describePages(heading.pages)).toEqual([
+      ['columns(0.0[0-1] 0.1[0-6])'],
+    ]);
+    // Below columns, a heading moves on with the block that does not fit.
+    const below = run([
+      { blocks: lines(10, region) },
+      {
+        blocks: [atomic(10, { keepNext: true }), atomic(50)],
+        continuous: true,
+      },
+    ]);
+    expect(describePages(below.pages).slice(1)).toEqual([
+      ['1.0[0-1]', '1.1[0-1]'],
+    ]);
+  });
+
   test('starts a new column at a column break', () => {
     const region = regionOf('balance');
     const blocks = [

@@ -198,7 +198,8 @@ export const fill = (
     }
 
     // Move a trailing keep chain along with the block that did not fit. A
-    // chain that reaches the top of the box cannot be kept and stays.
+    // chain that reaches the top of a box that must progress cannot be kept
+    // and stays; any other box gives up all of it.
     let chainStart = placed.length;
     let next = block;
     while (chainStart > 0) {
@@ -214,11 +215,11 @@ export const fill = (
       next = candidate.block;
       chainStart -= 1;
     }
-    if (chainStart > 0 && chainStart < placed.length) {
+    if (chainStart < placed.length && (chainStart > 0 || !box.mustProgress)) {
       const moved = placed
         .splice(chainStart)
         .map((placement): Piece => ({ block: placement.block, from: 0 }));
-      used = placed[chainStart - 1].bottom;
+      used = chainStart > 0 ? placed[chainStart - 1].bottom : 0;
       return stopWith('full', [...moved, ...pieces.slice(index)]);
     }
     return stopWith('full', pieces.slice(index));
