@@ -1,4 +1,4 @@
-import type { Variants, TypographyOptions } from '../entities';
+import type { Variants } from '../entities';
 
 const MOCK_VARIANTS: Variants = {
   heading1: {
@@ -34,12 +34,5 @@ const MOCK_VARIANTS: Variants = {
     textIndent: '1rem',
   },
 };
-
-export type MockVariants = Record<
-  keyof typeof MOCK_VARIANTS,
-  TypographyOptions
->;
-
-export type MockVariant = keyof MockVariants;
 
 export const createMockVariantsConfig = () => structuredClone(MOCK_VARIANTS);
