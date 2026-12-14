@@ -225,18 +225,26 @@ export const createFontFaceString = ({
 /**
  * The declarations the browser needs for a tag of
  * {@link INTRINSIC_TYPOGRAPHY_OPTIONS}, which the DOCX mapper applies to the
- * same tag as run properties. Super- and subscript are not CSS keys, so they
- * are translated to the `vertical-align` a user agent would give the tag --
- * declared rather than inherited from the user agent, which a host page's reset
- * may have removed.
+ * same tag as run properties. Weight and style are assigned as the variables
+ * the `*` rule reads, as the heading rules do, so the element's own options and
+ * variant still win over them. Text decoration is declared directly: an
+ * inherited variable would draw the line again under every descendant. Super-
+ * and subscript are not CSS keys, so they are translated to the
+ * `vertical-align` a user agent would give the tag -- declared rather than
+ * inherited from the user agent, which a host page's reset may have removed.
  */
 const intrinsicTypographyToCss = (
+  options: { prefixes: Pick<PrefixesConfig, 'cssVariable'> },
   typographyOptions: TypographyOptions,
-): CSSProperties => {
-  const { superScript, subScript, ...cssOptions } =
+): CssRuleDeclarations => {
+  const { superScript, subScript, textDecoration } =
     typographyOptionsToFlat(typographyOptions);
   return {
-    ...pick(cssOptions, ...TYPOGRAPHY_CSS_KEYS),
+    ...typographyOptionsToStyleVars(
+      options,
+      pick(typographyOptions, 'fontWeight', 'fontStyle'),
+    ),
+    ...(textDecoration && { textDecoration }),
     ...(superScript && { verticalAlign: 'super' }),
     ...(subScript && { verticalAlign: 'sub' }),
   };
@@ -246,10 +254,13 @@ const intrinsicTypographyToCss = (
  * One `:where()` rule per distinct set of declarations, in table order, so
  * tags that mean the same thing (`b` and `strong`) share a rule.
  */
-const createIntrinsicTagRules = (): CssRulesArray => {
+const createIntrinsicTagRules = (options: {
+  prefixes: Pick<PrefixesConfig, 'cssVariable'>;
+}): CssRulesArray => {
   const rulesByCss = new Map<string, CssRuleTuple>();
   for (const tagName in INTRINSIC_TYPOGRAPHY_OPTIONS) {
     const css = intrinsicTypographyToCss(
+      options,
       getValueOf(INTRINSIC_TYPOGRAPHY_OPTIONS, tagName) ?? {},
     );
     const key = JSON.stringify(css);
@@ -306,7 +317,7 @@ export const createStructuralStyleArray = (options: {
     },
   ]);
 
-  rules.push(...createIntrinsicTagRules());
+  rules.push(...createIntrinsicTagRules({ prefixes }));
 
   rules.push(
     [

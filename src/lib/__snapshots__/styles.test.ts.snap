@@ -35,13 +35,13 @@ exports[`createStyleArray 1`] = `
   [
     ":where(b, strong)",
     {
-      "fontWeight": "bold",
+      "--mock-variable-font-weight": "bold",
     },
   ],
   [
     ":where(em, i)",
     {
-      "fontStyle": "italic",
+      "--mock-variable-font-style": "italic",
     },
   ],
   [
@@ -259,10 +259,10 @@ exports[`createStyleString 1`] = `
   white-space: var(--mock-variable-white-space, unset);
 }
 :where(b, strong) {
-  font-weight: bold;
+  --mock-variable-font-weight: bold;
 }
 :where(em, i) {
-  font-style: italic;
+  --mock-variable-font-style: italic;
 }
 :where(u) {
   text-decoration: underline;

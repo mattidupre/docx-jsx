@@ -79,7 +79,7 @@ describe('createMattiDocsPreset', () => {
     ).toBeLessThan(css.indexOf(':where(.matti-docs-content-root) * {'));
     expect(css).toContain('var(--resume-font-size, 16px)');
     // Written as the DOCX target reads them, not resolved against tokens.
-    expect(css).toMatch(/:where\(b, strong\) \{\s*font-weight: bold;/);
+    expect(css).toMatch(/:where\(b, strong\) \{\s*--resume-font-weight: bold;/);
     expect(css).not.toContain(':scope');
   });
 });
