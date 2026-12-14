@@ -6,16 +6,9 @@ import {
   type Key,
   type ReactNode,
 } from 'react';
-import type {
-  RepeatingRowGroup,
-  TypographyOptions,
-  VariantName,
-} from '../entities';
+import type { RepeatingRowGroup } from '../entities';
 import { InternalElement } from './InternalElement';
-import type { ExtendableProps } from './entities';
-
-type BlockPresentation = ExtendableProps &
-  TypographyOptions & { variant?: VariantName };
+import type { PresentationProps } from './entities';
 
 export type RepeaterProps<T> = {
   name: string;
@@ -26,9 +19,9 @@ export type RepeaterProps<T> = {
   /** One starter item when items is empty, rendered in every output context. */
   emptyItem?: () => ReactNode;
 } & (
-  | ({ mode?: 'blocks' } & BlockPresentation)
+  | ({ mode?: 'blocks' } & PresentationProps)
   /** Rows preserves the table's HTML structure; styles belong on TableRow. */
-  | ({ mode: 'rows' } & { [Option in keyof BlockPresentation]?: never })
+  | ({ mode: 'rows' } & { [Option in keyof PresentationProps]?: never })
 );
 
 export const RepeatingRowsContext = createContext<
@@ -61,7 +54,10 @@ export function Repeater<T>({
   }
   if (
     mode === 'rows' &&
-    (variant || className || style || Object.keys(typography).length)
+    (variant ||
+      className ||
+      style ||
+      Object.values(typography).some((value) => value !== undefined))
   ) {
     throw new TypeError(
       'Style repeated rows on TableRow, not on a rows-mode Repeater.',

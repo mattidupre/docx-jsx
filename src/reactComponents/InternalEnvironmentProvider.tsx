@@ -5,7 +5,7 @@ import {
   type ReactEnvironmentContextValue,
 } from './entities';
 
-type ExecutionProviderProps = ReactEnvironmentContextValue & {
+type InternalEnvironmentProviderProps = ReactEnvironmentContextValue & {
   children: ReactNode;
 };
 
@@ -32,7 +32,7 @@ export function InternalEnvironmentProvider({
   children,
   documentType,
   isPreview,
-}: ExecutionProviderProps) {
+}: InternalEnvironmentProviderProps) {
   const prevContextValue = useContext(ReactEnvironmentContext);
 
   const newContextValue = useMemo(

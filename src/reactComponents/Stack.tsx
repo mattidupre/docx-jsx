@@ -82,9 +82,9 @@ export function Stack({
         })}
       >
         {[
-          ...headerFooterElements!.header,
+          ...headerFooterElements.header,
           contentElement,
-          ...headerFooterElements!.footer,
+          ...headerFooterElements.footer,
         ]}
       </InternalElement>
     </ReactStackContext.Provider>

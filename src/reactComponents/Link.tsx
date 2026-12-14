@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import type { TypographyOptions, VariantName } from '../entities';
 import { InternalElement } from './InternalElement';
-import type { ExtendableProps } from './entities';
+import type { ExtendableProps, PresentationProps } from './entities';
 
 export type BookmarkProps = ExtendableProps & {
   /** The name a {@link Link} points at. */
@@ -36,17 +35,15 @@ export function Bookmark({ id, className, style, children }: BookmarkProps) {
   );
 }
 
-export type LinkProps = ExtendableProps &
-  TypographyOptions & {
-    /** An external target, e.g. `https://example.com/` or `mailto:…`. */
-    href?: string;
-    /** An internal target written as a fragment, e.g. `#cetology`. */
-    to?: string;
-    /** An internal target written as a {@link Bookmark} id, e.g. `cetology`. */
-    bookmark?: string;
-    variant?: VariantName;
-    children?: ReactNode;
-  };
+export type LinkProps = PresentationProps & {
+  /** An external target, e.g. `https://example.com/` or `mailto:…`. */
+  href?: string;
+  /** An internal target written as a fragment, e.g. `#cetology`. */
+  to?: string;
+  /** An internal target written as a {@link Bookmark} id, e.g. `cetology`. */
+  bookmark?: string;
+  children?: ReactNode;
+};
 
 const LINK_TARGET_PROPS = ['href', 'to', 'bookmark'] as const;
 

@@ -1,4 +1,4 @@
-import { type ReactNode, createElement, useMemo } from 'react';
+import { type ReactNode, createElement } from 'react';
 import { compact } from 'lodash';
 import {
   elementTypeToClassName,
@@ -51,14 +51,11 @@ export function InternalElement({
 
   const prefixes = usePrefixes();
 
-  const optionsStyle = useMemo(
-    () => ({
-      ...(isWeb &&
-        !isFragment &&
-        typographyOptionsToStyleVars({ prefixes }, contentOptions)),
-    }),
-    [contentOptions, isFragment, isWeb, prefixes],
-  );
+  const optionsStyle = {
+    ...(isWeb &&
+      !isFragment &&
+      typographyOptionsToStyleVars({ prefixes }, contentOptions)),
+  };
 
   if (isFragment) {
     return children;

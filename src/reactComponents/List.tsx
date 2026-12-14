@@ -3,34 +3,30 @@ import {
   LIST_FORMAT_OL_TYPES,
   LIST_FORMAT_STYLE_TYPES,
   type ListFormat,
-  type TypographyOptions,
   type UnitsSize,
-  type VariantName,
 } from '../entities';
 import { InternalElement } from './InternalElement';
-import type { ExtendableProps } from './entities';
+import type { PresentationProps } from './entities';
 
-export type ListProps = ExtendableProps &
-  TypographyOptions & {
-    /**
-     * Whether the list is numbered. Defaults to true when `format` names a
-     * numbered marker.
-     */
-    ordered?: boolean;
-    /** The marker drawn beside each item. */
-    format?: ListFormat;
-    /** The number the first item is given. */
-    start?: number;
-    /** How far each level is indented past the one above it. */
-    indent?: UnitsSize;
-    variant?: VariantName;
-    children?: ReactNode;
-  };
+export type ListProps = PresentationProps & {
+  /**
+   * Whether the list is numbered. Defaults to true when `format` names a
+   * numbered marker.
+   */
+  ordered?: boolean;
+  /** The marker drawn beside each item. */
+  format?: ListFormat;
+  /** The number the first item is given. */
+  start?: number;
+  /** How far each level is indented past the one above it. */
+  indent?: UnitsSize;
+  children?: ReactNode;
+};
 
 /**
- * A numbered or bulleted list. Nesting a list inside a {@link ListItem} nests
- * the numbering with it, and every list counts from its own `start` rather than
- * continuing the one before it.
+ * A numbered or bulleted list. Nesting a list inside a list, as a sibling of
+ * its {@link ListItem}s, nests the numbering with it, and every list counts from
+ * its own `start` rather than continuing the one before it.
  *
  * Per target:
  * - HTML/DOM/PDF: `<ol>` or `<ul>` carrying `list-style-type`, `start` and the
@@ -86,11 +82,9 @@ export function List({
   );
 }
 
-export type ListItemProps = ExtendableProps &
-  TypographyOptions & {
-    variant?: VariantName;
-    children?: ReactNode;
-  };
+export type ListItemProps = PresentationProps & {
+  children?: ReactNode;
+};
 
 /**
  * One item of a {@link List}.

@@ -1,8 +1,8 @@
-import type { UnitsSize } from '../entities';
-import type { ExtendableProps } from './entities';
+import type { TableAlign, UnitsSize } from '../entities';
+import { ALIGN_MARGINS, type ExtendableProps } from './entities';
 import { InternalElement } from './InternalElement';
 
-export type ImageAlign = 'left' | 'center' | 'right';
+export type ImageAlign = TableAlign;
 
 export type ImageProps = ExtendableProps & {
   /**
@@ -16,18 +16,6 @@ export type ImageProps = ExtendableProps & {
     | { width: UnitsSize; height?: UnitsSize }
     | { width?: UnitsSize; height: UnitsSize }
   );
-
-/**
- * The CSS `margin-left`/`margin-right` pair that aligns a block-level element
- * inside its container. `align` has to reach both targets as the same idea, and
- * Word aligns a picture through the paragraph that holds it rather than through
- * the picture itself.
- */
-const ALIGN_MARGINS = {
-  left: { marginLeft: 0, marginRight: 'auto' },
-  center: { marginLeft: 'auto', marginRight: 'auto' },
-  right: { marginLeft: 'auto', marginRight: 0 },
-} as const satisfies Record<ImageAlign, Record<string, string | number>>;
 
 /**
  * A raster image.
