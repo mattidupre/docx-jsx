@@ -59,7 +59,7 @@ export const extendDefined = <T extends KeyedObject>(
 export const mergeWithDefault = <T>(
   defaultValue: T,
   ...values: ReadonlyArray<undefined | PartialDeep<T>>
-) => merge({}, defaultValue, ...values);
+): T => merge({}, defaultValue, ...values);
 
 // export const mapAssign = <TOut extends KeyedObject, TIn = unknown>(
 //   values: ReadonlyArray<TIn>,

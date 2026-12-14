@@ -343,7 +343,7 @@ export type StackConfig = {
 export const assignStackOptions = (
   ...args: ReadonlyArray<undefined | StackOptions>
 ): StackConfig =>
-  mergeWithDefault(
+  mergeWithDefault<StackConfig>(
     {
       margin: DEFAULT_PAGE_MARGIN,
       continuous: false,

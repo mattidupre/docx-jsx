@@ -87,7 +87,10 @@ export const assignElementsContext = (
   assignDefined((args[0] ?? {}) as ElementsContext, {
     document: assignDocumentOptions(...pluckContext('document', ...args)),
     stack: assignStackOptions(...pluckContext('stack', ...args)),
-    list: mergeWithDefault(DEFAULT_LIST_CONTEXT, ...pluckContext('list', ...args)),
+    list: mergeWithDefault<ListContext>(
+      DEFAULT_LIST_CONTEXT,
+      ...pluckContext('list', ...args),
+    ),
     variant: compact(pluckContext('variant', ...args)).at(-1),
     contentOptions: assignTypographyOptions(
       ...pluckContext('contentOptions', ...args),
