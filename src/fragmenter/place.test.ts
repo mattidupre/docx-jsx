@@ -138,8 +138,8 @@ const restOf = (block: MeasuredBlock, from: number): BlockSpec => ({
 
 type StackSpec = {
   blocks: ReadonlyArray<BlockSpec>;
-  /** The blocks at a width, when they depend on it; `blocks` otherwise. */
-  blocksAt?: (width: number) => ReadonlyArray<BlockSpec>;
+  /** The blocks at a size, when they depend on it; `blocks` otherwise. */
+  blocksAt?: (width: number, height: number) => ReadonlyArray<BlockSpec>;
   /**
    * What is left of a block from a unit on, at a width, when the block was
    * measured at `previousWidth`; {@link restOf} otherwise.
@@ -182,9 +182,10 @@ const run = (stacks: ReadonlyArray<StackSpec>, options: RunOptions = {}) => {
       const previousWidth = stackWidths.at(-1) ?? size.width;
       stackWidths.push(size.width);
       const stack = stacks[stackIndex];
-      const specs = stack.blocksAt?.(size.width) ?? stack.blocks;
+      const specs = stack.blocksAt?.(size.width, size.height) ?? stack.blocks;
       return {
         width: size.width,
+        height: size.height,
         blocks: specs.map((spec, index) => {
           const piece = continuations.find(
             ({ block }) => block.index === index,
@@ -759,6 +760,27 @@ describe('tables', () => {
     expect(describePages(run([{ blocks: [table(0, rows)] }]).pages)).toEqual([
       ['0.0[0-2]'],
       ['0.0[2-3]'],
+    ]);
+  });
+
+  test('splits a kept row measured whole for a taller page on a shorter one', () => {
+    // The row is only cut where it is measured taller than the page.
+    const { pages, measured } = run([
+      {
+        blocks: [],
+        blocksAt: (_width, height) => [
+          atomic(150),
+          table(0, [height < 150 ? { slices: [50, 50, 50], kept: true } : 150]),
+        ],
+        size: { width: 500, height: 200 },
+        subsequentSize: { width: 500, height: 100 },
+      },
+    ]);
+    expect(measured.map(({ size }) => size.height)).toEqual([200, 100]);
+    expect(describePages(pages)).toEqual([
+      ['0.0[0-1]'],
+      ['0.1[0-2]'],
+      ['0.1[2-3]'],
     ]);
   });
 

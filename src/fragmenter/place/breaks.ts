@@ -34,6 +34,29 @@ export const startsInsideSplitRow = ({ block, from }: Piece): boolean =>
   splitRowAt(block, from) !== undefined;
 
 /**
+ * Whether a piece of a table holds a row taller than `height` that has no
+ * place to be cut at: a kept row measured for a taller page.
+ */
+export const holdsUncutRowTallerThan = (
+  { block, from }: Piece,
+  height: number,
+): boolean => {
+  const opensRow = (unit: number) =>
+    block.boundaries[unit] === 'row' || block.boundaries[unit] === 'edge';
+  return (
+    block.kind === 'table' &&
+    block.bounds.some(
+      (top, unit) =>
+        unit >= from &&
+        unit < unitCountOf(block) &&
+        opensRow(unit) &&
+        opensRow(unit + 1) &&
+        block.bounds[unit + 1] - top > height + FIT_EPSILON_PX,
+    )
+  );
+};
+
+/**
  * Where to break `block` so that units `[from, to)` stay in `space`. Returns
  * `from` when nothing of the block may stay.
  *

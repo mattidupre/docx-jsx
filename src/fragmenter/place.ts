@@ -10,7 +10,7 @@ import {
   type PlacedPage,
   type StartKind,
 } from './model';
-import { startsInsideSplitRow } from './place/breaks';
+import { holdsUncutRowTallerThan, startsInsideSplitRow } from './place/breaks';
 import { fillRegion } from './place/columns';
 import { fill, keepChainStart, sameRegion } from './place/fill';
 import { marginBelowOf } from './place/margins';
@@ -119,21 +119,26 @@ export const placePages = ({
 
   /**
    * Measures again, at the size of this page, every stack with content left
-   * that was measured at another width, and every stack whose next piece
-   * starts inside a split table row, whose cells each go on from a line of
-   * their own. A block split before carries on from the same place in its
-   * content, measured on its own as a continuation.
+   * that was measured at another width, every stack whose next piece starts
+   * inside a split table row, whose cells each go on from a line of their
+   * own, and every stack measured for a taller page with a table row left
+   * that is too tall for this one and was not cut, as a kept row no taller
+   * than that page is not. A block split before carries on from the same
+   * place in its content, measured on its own as a continuation.
    */
   const remeasureFor = (size: BoxSize) => {
     const stale = new Set(
       queue
-        .filter(
-          (piece) =>
-            Math.abs(
-              (measured[piece.block.stackIndex]?.width ?? size.width) -
-                size.width,
-            ) > FIT_EPSILON_PX || startsInsideSplitRow(piece),
-        )
+        .filter((piece) => {
+          const stack = measured[piece.block.stackIndex];
+          return (
+            Math.abs((stack?.width ?? size.width) - size.width) >
+              FIT_EPSILON_PX ||
+            startsInsideSplitRow(piece) ||
+            (size.height < (stack?.height ?? size.height) - FIT_EPSILON_PX &&
+              holdsUncutRowTallerThan(piece, size.height))
+          );
+        })
         .map(({ block }) => block.stackIndex),
     );
     for (const stackIndex of stale) {

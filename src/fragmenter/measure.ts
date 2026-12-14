@@ -910,6 +910,7 @@ export const measureStack = ({
     return {
       stack: {
         width: size.width,
+        height: size.height,
         blocks,
         breakAfter: pendingBreak === 'page' ? 'page' : undefined,
       },

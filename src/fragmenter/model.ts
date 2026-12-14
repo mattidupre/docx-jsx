@@ -174,6 +174,11 @@ export type MeasuredBlock = {
 export type MeasuredStack = {
   /** The width the stack was laid out at. */
   width: number;
+  /**
+   * The height of the page it was measured for: a kept table row no taller
+   * than that is not cut.
+   */
+  height: number;
   blocks: ReadonlyArray<MeasuredBlock>;
   /** A forced break after the last block, which applies to what follows. */
   breakAfter: undefined | 'page';
