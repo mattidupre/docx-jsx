@@ -940,6 +940,21 @@ describe('columns', () => {
     ]);
   });
 
+  test('moves a heading on with columns that take nothing below it', () => {
+    const region = regionOf('balance');
+    const { pages } = run([
+      { blocks: [atomic(70), atomic(10, { keepNext: true })] },
+      {
+        blocks: [atomic(40, { region }), atomic(40, { region })],
+        continuous: true,
+      },
+    ]);
+    expect(describePages(pages)).toEqual([
+      ['0.0[0-1]'],
+      ['0.1[0-1]', 'columns(1.0[0-1] | 1.1[0-1])'],
+    ]);
+  });
+
   test('starts a new column at a column break', () => {
     const region = regionOf('balance');
     const blocks = [

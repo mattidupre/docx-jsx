@@ -12,7 +12,7 @@ import {
 } from './model';
 import { startsInsideSplitRow } from './place/breaks';
 import { fillRegion } from './place/columns';
-import { fill, sameRegion } from './place/fill';
+import { fill, keepChainStart, sameRegion } from './place/fill';
 import { marginBelowOf } from './place/margins';
 import { packedUnitsOf } from './place/masonry';
 import type { FragmentationProfile } from './profile';
@@ -251,6 +251,40 @@ export const placePages = ({
           spaceAbove: mustProgress ? undefined : marginBelow,
           context: context(),
         });
+        if (
+          !result.forcedPage &&
+          result.columns.every((column) => column.length === 0)
+        ) {
+          // Columns that take nothing end the page: the keep chain of flow
+          // blocks right above them moves on with them, unless it reaches
+          // the top of the page.
+          const flowStart =
+            items.findLastIndex(({ kind }) => kind !== 'flow') + 1;
+          const chainStart =
+            flowStart +
+            keepChainStart(
+              profile,
+              items
+                .slice(flowStart)
+                .flatMap((item) =>
+                  item.kind === 'flow' ? [item.placement] : [],
+                ),
+              regionBlock,
+              { ...context(), used },
+            );
+          if (chainStart > 0 && chainStart < items.length) {
+            const moved = items
+              .splice(chainStart)
+              .flatMap((item): Array<Piece> =>
+                item.kind === 'flow'
+                  ? [{ block: item.placement.block, from: 0 }]
+                  : [],
+              );
+            queue = [...moved, ...queue];
+            nextStartKind = 'natural';
+            break;
+          }
+        }
         if (result.columns.some((column) => column.length > 0)) {
           items.push({
             kind: 'region',

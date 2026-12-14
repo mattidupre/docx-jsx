@@ -59,6 +59,33 @@ export const sameRegion = (
       block.stackIndex === region.stackIndex;
 
 /**
+ * Where the keep chain at the end of `placements` starts: the first of the
+ * whole blocks there that each keep with the block after them, down to
+ * `next`. It is `placements.length` when the last one does not keep with
+ * `next`.
+ */
+export const keepChainStart = (
+  profile: FragmentationProfile,
+  placements: ReadonlyArray<Placement>,
+  next: MeasuredBlock,
+  context: PageContext,
+): number => {
+  let chainStart = placements.length;
+  let after = next;
+  while (chainStart > 0) {
+    const candidate = placements[chainStart - 1];
+    const whole =
+      opensBlock(candidate) && candidate.to === unitCountOf(candidate.block);
+    if (!whole || !keepsTogether(profile, candidate.block, after, context)) {
+      break;
+    }
+    after = candidate.block;
+    chainStart -= 1;
+  }
+  return chainStart;
+};
+
+/**
  * Fills one box (a page, what is left of it, or one column) from the front
  * of `input`. `loadMore` appends the next continuous stack when the input
  * runs out, so a keep chain reaches across the stack boundary.
@@ -200,21 +227,7 @@ export const fill = (
     // Move a trailing keep chain along with the block that did not fit. A
     // chain that reaches the top of a box that must progress cannot be kept
     // and stays; any other box gives up all of it.
-    let chainStart = placed.length;
-    let next = block;
-    while (chainStart > 0) {
-      const candidate = placed[chainStart - 1];
-      const whole =
-        opensBlock(candidate) && candidate.to === unitCountOf(candidate.block);
-      if (
-        !whole ||
-        !keepsTogether(profile, candidate.block, next, contextNow())
-      ) {
-        break;
-      }
-      next = candidate.block;
-      chainStart -= 1;
-    }
+    const chainStart = keepChainStart(profile, placed, block, contextNow());
     if (chainStart < placed.length && (chainStart > 0 || !box.mustProgress)) {
       const moved = placed
         .splice(chainStart)
