@@ -7,6 +7,8 @@ import {
   type Placement,
 } from './model';
 import {
+  cloneDeep,
+  cloneShallow,
   isStyledElement,
   pairNodes,
   type ContainerSpan,
@@ -14,7 +16,7 @@ import {
   type DomPosition,
   type MeasuredStackDom,
   type StyledElement,
-} from './measure';
+} from './dom';
 
 /**
  * The render step: builds each page's content from its placements, cloning
@@ -27,22 +29,6 @@ import {
 
 const SPLIT_FROM_ATTRIBUTE = 'data-split-from';
 const SPLIT_TO_ATTRIBUTE = 'data-split-to';
-
-const cloneShallow = (element: StyledElement): StyledElement => {
-  const clone = element.cloneNode(false);
-  if (!isStyledElement(clone)) {
-    throw new TypeError('Expected an element clone.');
-  }
-  return clone;
-};
-
-const cloneDeep = (element: StyledElement): StyledElement => {
-  const clone = element.cloneNode(true);
-  if (!isStyledElement(clone)) {
-    throw new TypeError('Expected an element clone.');
-  }
-  return clone;
-};
 
 const markSplitFrom = (element: StyledElement) => {
   element.setAttribute(SPLIT_FROM_ATTRIBUTE, '');

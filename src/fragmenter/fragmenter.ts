@@ -1,9 +1,6 @@
 import type { PageSize } from '../entities';
-import {
-  measureStack,
-  type MeasuredStackDom,
-  type StyledElement,
-} from './measure';
+import type { MeasuredStackDom, StyledElement } from './dom';
+import { measureStack } from './measure';
 import type { BlockKind, BoxSize, FragmentationLayout } from './model';
 import { placePages } from './place';
 import { wantsRepeatedHeader } from './place/breaks';
