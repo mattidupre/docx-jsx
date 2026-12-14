@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
  * imports may import this.
  */
 
-const DATA_URL_EXP = /^data:([^;,]*)(;base64)?,([\S\s]*)$/;
+const DATA_URL_EXP = /^data:([^,]*?)(;base64)?,([\S\s]*)$/;
 
 const decodeDataUrl = (src: string, label: string): undefined | Uint8Array => {
   const [, , base64, payload] = DATA_URL_EXP.exec(src) ?? [];
