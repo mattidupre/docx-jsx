@@ -40,13 +40,7 @@ const createRenderers = (browser: Browser): Record<DemoTarget, Renderer> => ({
 const currentFilePath = url.fileURLToPath(import.meta.url);
 const currentDir = path.dirname(currentFilePath);
 
-export const build = async ({ silent }: { silent?: boolean } = {}): Promise<
-  ReadonlyArray<DemoBuildResult>
-> => {
-  const log = silent ? () => {} : console.info;
-
-  log('Build starting...');
-
+export const build = async (): Promise<ReadonlyArray<DemoBuildResult>> => {
   const browser = await launchTestBrowser();
   try {
     const renderers = createRenderers(browser);
@@ -76,7 +70,6 @@ export const build = async ({ silent }: { silent?: boolean } = {}): Promise<
               error: undefined,
             };
 
-            log(`Building ${baseName} to ${target.toUpperCase()}...`);
             try {
               const {
                 Document,
@@ -106,18 +99,11 @@ export const build = async ({ silent }: { silent?: boolean } = {}): Promise<
               );
             }
 
-            log(
-              result.error
-                ? `Building ${baseName} to ${result.target.toUpperCase()} encountered an error: ${result.error}`
-                : `Building ${baseName} to ${result.target.toUpperCase()} complete.`,
-            );
             return result;
           },
         );
       }),
     );
-
-    log('Build complete');
 
     return results;
   } finally {

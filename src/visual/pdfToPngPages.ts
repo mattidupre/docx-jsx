@@ -6,10 +6,8 @@ import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Browser, Page } from 'puppeteer-core';
 import {
-  type BinaryInput,
   type PngPage,
   SCREEN_DPI,
-  readBinaryInput,
   readPngPage,
   toPngPage,
   withTimeout,
@@ -38,7 +36,6 @@ const DEFAULT_TIMEOUT = 60_000;
 
 export type PdfToPngPagesOptions = {
   readonly browser: Browser;
-  readonly dpi?: number;
   readonly timeout?: number;
 };
 
@@ -100,7 +97,7 @@ const waitForPdfjs = async (page: Page, timeout: number): Promise<void> => {
  * HTML and DOCX renderers, so page size is directly comparable across targets.
  */
 export const pdfToPngPages = (
-  pdf: BinaryInput,
+  pdf: Uint8Array,
   options: PdfToPngPagesOptions,
 ): Promise<ReadonlyArray<PngPage>> =>
   withTimeout('pdfToPngPages', options.timeout ?? DEFAULT_TIMEOUT, () =>
@@ -108,13 +105,12 @@ export const pdfToPngPages = (
   );
 
 const renderPdfPages = async (
-  pdf: BinaryInput,
-  { browser, dpi = SCREEN_DPI, timeout = DEFAULT_TIMEOUT }: PdfToPngPagesOptions,
+  pdf: Uint8Array,
+  { browser, timeout = DEFAULT_TIMEOUT }: PdfToPngPagesOptions,
 ): Promise<ReadonlyArray<PngPage>> => {
-  const [pdfjsSource, workerSource, pdfBytes] = await Promise.all([
+  const [pdfjsSource, workerSource] = await Promise.all([
     readFile(join(PDFJS_BUILD_DIR, 'pdf.min.mjs')),
     readFile(join(PDFJS_BUILD_DIR, 'pdf.worker.min.mjs')),
-    readBinaryInput(pdf),
   ]);
   const assets: Record<string, Buffer> = {
     '/pdf.mjs': pdfjsSource,
@@ -190,8 +186,8 @@ const renderPdfPages = async (
         }
         return pages;
       },
-      Array.from(pdfBytes),
-      dpi / 72,
+      Array.from(pdf),
+      SCREEN_DPI / 72,
     );
     if (rendered.length === 0) {
       throw new Error('pdfToPngPages: the PDF contains no pages.');
@@ -207,33 +203,21 @@ const renderPdfPages = async (
   }
 };
 
-export type PdfToPngPagesViaPdftoppmOptions = {
-  readonly dpi?: number;
-  readonly pdftoppmPath?: string;
-};
-
 /**
  * Tier 2 cross-check: rasterise the same PDF with poppler instead of pdfjs.
  * One child process, no browser and no worker file, so agreement on page count
  * and page size is independent evidence that the PDF is well-formed.
  */
 export const pdfToPngPagesViaPdftoppm = async (
-  pdf: BinaryInput,
-  {
-    dpi = SCREEN_DPI,
-    pdftoppmPath = PDFTOPPM_PATH,
-  }: PdfToPngPagesViaPdftoppmOptions = {},
+  pdf: Uint8Array,
 ): Promise<ReadonlyArray<PngPage>> => {
   const directory = await mkdtemp(join(tmpdir(), 'matti-docs-pdf-png-'));
   try {
-    const pdfPath =
-      pdf instanceof Uint8Array ? join(directory, 'input.pdf') : pdf.path;
-    if (pdf instanceof Uint8Array) {
-      await writeFile(pdfPath, pdf);
-    }
-    await execFileAsync(pdftoppmPath, [
+    const pdfPath = join(directory, 'input.pdf');
+    await writeFile(pdfPath, pdf);
+    await execFileAsync(PDFTOPPM_PATH, [
       '-r',
-      String(dpi),
+      String(SCREEN_DPI),
       '-png',
       pdfPath,
       join(directory, 'page'),

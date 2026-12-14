@@ -16,25 +16,6 @@ export type PngPage = {
 };
 
 /**
- * A binary artefact to rasterise. Tests pipe the bytes returned by
- * `reactToDocx` / `reactToPdf` straight in; scripts may point at a file.
- */
-export type BinaryInput = Uint8Array | { readonly path: string };
-
-export const readBinaryInput = async (
-  input: BinaryInput,
-): Promise<Uint8Array> =>
-  input instanceof Uint8Array ? input : new Uint8Array(await readFile(input.path));
-
-/**
- * An HTML document to rasterise, either as markup or as a file on disk.
- */
-export type HtmlInput = string | { readonly path: string };
-
-export const readHtmlInput = async (input: HtmlInput): Promise<string> =>
-  typeof input === 'string' ? input : await readFile(input.path, 'utf-8');
-
-/**
  * Every renderer standardises on 96 CSS pixels per inch with
  * `deviceScaleFactor: 1`, so a page's pixel size is a meaningful signal rather
  * than a units artefact.

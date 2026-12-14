@@ -37,25 +37,6 @@ const WORD_TIER_OFF: Capability = {
 const MAX_RASTERISER_DISAGREEMENT = 0.05;
 
 describe('visual capabilities', () => {
-  let browser: undefined | Browser;
-  let pdf: Uint8Array;
-
-  beforeAll(async () => {
-    browser = await launchTestBrowser();
-    const result = await reactToPdf(TypographyDocument, { browser });
-    if (isErrorObject(result)) {
-      throw new Error(`reactToPdf failed: ${stringifyErrorObject(result)}`);
-    }
-    if (!(result instanceof Uint8Array)) {
-      throw new TypeError('reactToPdf returned no bytes.');
-    }
-    pdf = result;
-  });
-
-  afterAll(async () => {
-    await closeTestBrowser(browser);
-  });
-
   it('records why there is no Microsoft Word tier', async () => {
     const capability = WORD_PROBE_ENABLED ? await probeWord() : WORD_TIER_OFF;
     console.warn(`[visual] tier 3 (Microsoft Word) skipped: ${capability.reason}`);
@@ -66,15 +47,25 @@ describe('visual capabilities', () => {
   });
 
   describe.skipIf(!PDFTOPPM.available)('tier 2: poppler cross-check', () => {
+    let browser: undefined | Browser;
     let pdfjsPages: ReadonlyArray<PngPage>;
     let popplerPages: ReadonlyArray<PngPage>;
 
     beforeAll(async () => {
-      if (!browser) {
-        throw new Error('The shared browser was not launched.');
+      browser = await launchTestBrowser();
+      const pdf = await reactToPdf(TypographyDocument, { browser });
+      if (isErrorObject(pdf)) {
+        throw new Error(`reactToPdf failed: ${stringifyErrorObject(pdf)}`);
+      }
+      if (!(pdf instanceof Uint8Array)) {
+        throw new TypeError('reactToPdf returned no bytes.');
       }
       pdfjsPages = await pdfToPngPages(pdf, { browser });
       popplerPages = await pdfToPngPagesViaPdftoppm(pdf);
+    });
+
+    afterAll(async () => {
+      await closeTestBrowser(browser);
     });
 
     it('agrees with pdfjs on page count and page size', () => {

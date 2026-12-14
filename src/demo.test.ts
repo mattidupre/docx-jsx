@@ -5,7 +5,7 @@ import { findAll, inspectDocx, sections, textOf } from './fixtures/docxInspect';
 
 describe('demo build', () => {
   it('renders every demo document to every target', async () => {
-    const results = await build({ silent: true });
+    const results = await build();
 
     expect(
       results
