@@ -127,15 +127,6 @@ const selectElementNodes = <TElementType extends ElementType>(
     isElementNodeOfType(child, elementType),
   );
 
-const sumColumnSpans = (
-  cellNodes: ReadonlyArray<ElementNodeOf<'tableCell'>>,
-): number =>
-  cellNodes.reduce(
-    (total, cellNode) =>
-      total + Math.max(cellNode.data.element.elementOptions.colSpan ?? 1, 1),
-    0,
-  );
-
 /**
  * The `w:tblGrid`, in twips.
  *
@@ -235,10 +226,30 @@ export const tableToDocx = (
     }
   }
 
-  const columnCount = Math.max(
-    columnWidths?.length ?? 0,
-    ...cellNodesByRow.map(sumColumnSpans),
-  );
+  // The grid column each cell starts at. A cell spanning rows occupies its
+  // columns in the rows below, whose cells start after it, as in the browser.
+  let columnCount = columnWidths?.length ?? 0;
+  const remainingRows: Array<number> = [];
+  const cellColumnsByRow = cellNodesByRow.map((cellNodes) => {
+    const occupied = remainingRows.map((count) => count > 0);
+    remainingRows.forEach((count, column) => {
+      remainingRows[column] = count - 1;
+    });
+    let columnIndex = 0;
+    return cellNodes.map((cellNode) => {
+      const { colSpan, rowSpan } = cellNode.data.element.elementOptions;
+      while (occupied[columnIndex]) {
+        columnIndex += 1;
+      }
+      const start = columnIndex;
+      columnIndex += Math.max(colSpan ?? 1, 1);
+      columnCount = Math.max(columnCount, columnIndex);
+      for (let column = start; column < columnIndex; column += 1) {
+        remainingRows[column] = Math.max(rowSpan ?? 1, 1) - 1;
+      }
+      return start;
+    });
+  });
 
   const tableWidthTwip =
     typeof width === 'number'
@@ -257,8 +268,7 @@ export const tableToDocx = (
       elementOptions: { header, keepTogether, height },
     } = rowNode.data.element;
 
-    let columnIndex = 0;
-    const cells = cellNodesByRow[rowIndex].map((cellNode) => {
+    const cells = cellNodesByRow[rowIndex].map((cellNode, cellIndex) => {
       const {
         elementOptions: {
           colSpan,
@@ -269,12 +279,12 @@ export const tableToDocx = (
         },
       } = cellNode.data.element;
       const span = Math.max(colSpan ?? 1, 1);
+      const columnIndex = cellColumnsByRow[rowIndex][cellIndex];
       // A cell is as wide as the columns it covers, which is what the browser
       // gives it under `table-layout: fixed`.
       const spannedWidthTwip = columnWidthsTwip
         .slice(columnIndex, columnIndex + span)
         .reduce((total, columnWidth) => total + columnWidth, 0);
-      columnIndex += span;
 
       return new RepeaterTableCell({
         ...(span > 1 && { columnSpan: span }),
