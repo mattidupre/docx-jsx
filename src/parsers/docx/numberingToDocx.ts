@@ -44,8 +44,6 @@ const DOCX_LEVEL_FORMATS = {
  */
 const BULLET_TEXTS = ['●', '○', '■'] as const;
 
-const UNSAFE_REFERENCE_CHARACTERS = /[^0-9A-Za-z]/g;
-
 /**
  * The id of the abstract numbering a list uses. Lists that draw the same
  * markers at the same indents share one, and `docx` gives each numbering
@@ -53,12 +51,12 @@ const UNSAFE_REFERENCE_CHARACTERS = /[^0-9A-Za-z]/g;
  * continue each other's count.
  *
  * `docx` writes the reference into `w:numId` verbatim and later replaces it by
- * a regular expression, so it is reduced to characters that mean nothing to
- * one.
+ * a regular expression, so it holds only characters that mean nothing to one:
+ * the indent is written in whole twips, one key per indent whatever its unit.
  *
  * @example
  * listNumberingReference({ format: 'lowerRoman', start: 3, indent: '0.25in' });
- * // 'list-lowerRoman-3-025in'
+ * // 'list-lowerRoman-3-360'
  */
 export const listNumberingReference = ({
   format,
@@ -69,7 +67,7 @@ export const listNumberingReference = ({
     'list',
     format,
     start,
-    indent.replace(UNSAFE_REFERENCE_CHARACTERS, ''),
+    toWholeTwip(indent),
   ].join('-');
 
 /**
