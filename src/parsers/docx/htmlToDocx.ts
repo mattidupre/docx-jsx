@@ -520,16 +520,7 @@ const createDocx = async (
         const {
           elementOptions: { color, thickness, spaceBefore, spaceAfter, width },
         } = element;
-        const {
-          document: {
-            size: { width: pageWidth },
-          },
-          stack: {
-            margin: { left, right },
-          },
-        } = elementsContext;
-        const contentWidthTwip =
-          toWholeTwip(pageWidth) - toWholeTwip(left) - toWholeTwip(right);
+        const contentWidthTwip = toContentWidthTwip(elementsContext);
 
         return new Paragraph({
           border: {
