@@ -18,7 +18,6 @@ import {
   getFontFace,
   resolveLineBoxFont,
   type FontsConfig,
-  type FontFace,
   type UnitsSize,
 } from '../../entities';
 import { isFontStyleItalicish, isFontWeightBoldish } from '../../utils/font';
@@ -26,8 +25,6 @@ import { type KeyedObject, objectValuesDefined } from '../../utils/object';
 import { toPt, toTwip } from './entities';
 
 import { toDocxColor } from './toDocxColor';
-
-// TODO: Create function to check that value is not --foo or var().
 
 const DOCX_TEXT_ALIGN = {
   left: AlignmentType.LEFT,
@@ -90,9 +87,6 @@ const clampPt = (
   return value;
 };
 
-const parseFontFace = (fontFace: undefined | FontFace): undefined | string =>
-  fontFace?.src;
-
 /**
  * The font a run names and the bold and italic toggles that pick its style.
  *
@@ -142,12 +136,10 @@ const parseRunFont = (
     };
   }
   return {
-    font: parseFontFace(
-      getFontFace(
-        { fonts, documentType: 'docx' },
-        { fontFamily, fontWeight, fontStyle },
-      ),
-    ),
+    font: getFontFace(
+      { fonts, documentType: 'docx' },
+      { fontFamily, fontWeight, fontStyle },
+    )?.src,
     bold: ifTruthy(fontWeight, fontWeight === 'bold'),
     italics: ifTruthy(fontStyle, fontStyle === 'italic'),
   };

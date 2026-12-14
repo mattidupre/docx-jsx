@@ -9,8 +9,6 @@ import type { FragmentationLayout } from '../../fragmenter/model';
  * Word breaks it by the same rules.
  */
 
-type MasonryBlock = FileChild;
-
 /** What one direct child of a masonry stack maps to, before it is packed. */
 export class MasonryUnit {
   readonly children: ReadonlyArray<unknown>;
@@ -22,9 +20,9 @@ export class MasonryUnit {
 
 /** The content of a masonry stack: the blocks of each unit, in source order. */
 export class MasonryContent {
-  readonly units: ReadonlyArray<ReadonlyArray<MasonryBlock>>;
+  readonly units: ReadonlyArray<ReadonlyArray<FileChild>>;
 
-  constructor(units: ReadonlyArray<ReadonlyArray<MasonryBlock>>) {
+  constructor(units: ReadonlyArray<ReadonlyArray<FileChild>>) {
     this.units = units;
   }
 }

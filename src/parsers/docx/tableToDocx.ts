@@ -162,7 +162,7 @@ const toColumnWidthsTwip = (
  * the document unreadable, so bare runs are gathered into a paragraph of their
  * own; `htmlToDocx` owns that rule for every container it fills.
  */
-export type TableCellChildren = (
+type TableCellChildren = (
   children: ReadonlyArray<unknown>,
   options: {
     paragraphOptions?: IParagraphPropertiesOptions;
@@ -170,7 +170,7 @@ export type TableCellChildren = (
   },
 ) => ReadonlyArray<FileChild>;
 
-export type TableToDocxOptions = {
+type TableToDocxOptions = {
   fonts: FontsConfig;
   /** The width of one line of text, in twips: the page or column text width. */
   contentWidthTwip: number;

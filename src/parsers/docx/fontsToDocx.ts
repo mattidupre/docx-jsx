@@ -283,7 +283,7 @@ const FONT_RELATIONSHIP_TYPE =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/font';
 
 /** The parts that embed `embeddedFonts`, beside the font table. */
-export type FontTableParts = {
+type FontTableParts = {
   /** The `w:font` elements of the font table. */
   fonts: string;
   /** The font table's relationships part. */
