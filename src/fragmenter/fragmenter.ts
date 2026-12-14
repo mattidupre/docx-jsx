@@ -1,13 +1,11 @@
 import type { PageSize } from '../entities';
-import {
-  measureStack,
-  type MeasuredStackDom,
-  type StyledElement,
-} from './measure';
+import type { MeasuredStackDom, StyledElement } from './dom';
+import { measureStack } from './measure';
 import type { BlockKind, BoxSize, FragmentationLayout } from './model';
-import { placePages, wantsRepeatedHeader } from './place';
+import { placePages } from './place';
+import { wantsRepeatedHeader } from './place/breaks';
 import type { FragmentationProfile } from './profile';
-import { createFragmentationProfile } from './profiles';
+import { resolveFragmentationProfile } from './profiles';
 import { continueStack, renderPage } from './render';
 
 /**
@@ -38,7 +36,7 @@ export type OnPageRendered = (context: {
 }) => void;
 
 export type FragmenterOptions = {
-  styles?: ReadonlyArray<HTMLStyleElement | CSSStyleSheet>;
+  styles?: ReadonlyArray<CSSStyleSheet>;
   /**
    * A class for the element content is laid out under while it is measured:
    * the content root the stylesheets are scoped to.
@@ -104,8 +102,6 @@ const loadFonts = async (families: ReadonlyArray<string>) => {
 export class Fragmenter {
   readonly styleSheets: ReadonlyArray<CSSStyleSheet>;
 
-  readonly styleElements: ReadonlyArray<HTMLStyleElement>;
-
   readonly contentClassName: undefined | string;
 
   readonly profile: FragmentationProfile;
@@ -115,15 +111,10 @@ export class Fragmenter {
   constructor({
     styles = [],
     contentClassName,
-    profile = createFragmentationProfile('word'),
+    profile = resolveFragmentationProfile('word'),
     fontFamilies = [],
   }: FragmenterOptions = {}) {
-    this.styleSheets = styles.filter(
-      (style): style is CSSStyleSheet => style instanceof CSSStyleSheet,
-    );
-    this.styleElements = styles.filter(
-      (style): style is HTMLStyleElement => style instanceof HTMLStyleElement,
-    );
+    this.styleSheets = styles;
     this.contentClassName = contentClassName;
     this.profile = profile;
     this.fontFamilies = fontFamilies;
@@ -148,9 +139,6 @@ export class Fragmenter {
     try {
       const shadowRoot = hostElement.attachShadow({ mode: 'closed' });
       shadowRoot.adoptedStyleSheets.push(...this.styleSheets);
-      shadowRoot.append(
-        ...this.styleElements.map((style) => style.cloneNode(true)),
-      );
       const root = document.createElement('div');
       if (this.contentClassName) {
         root.classList.add(this.contentClassName);

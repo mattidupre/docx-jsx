@@ -98,7 +98,9 @@ describe('Fragmenter', () => {
               ? api.resolveFragmentationProfile({
                   margins: { adjacent: 'sum' },
                 })
-              : api.createFragmentationProfile(name === 'css' ? 'css' : 'word'),
+              : api.resolveFragmentationProfile(
+                  name === 'css' ? 'css' : 'word',
+                ),
         }).toPages({
           stacks: stackInputs.map(({ html, continuous }) => {
             const element = document.createElement('div');
@@ -395,6 +397,38 @@ describe('Fragmenter', () => {
       texts('item', 15).slice(10).join(''),
     ]);
     expect(listStarts).toEqual([[1], [11]]);
+  });
+
+  it('keeps the indent a container passes down on every page', async () => {
+    const paragraphs = Array.from(
+      { length: 15 },
+      (_value, index) =>
+        `<p style="margin:0;height:${LINE_HEIGHT_PX}px">p${index}</p>`,
+    ).join('');
+    const html = `<div style="text-indent:48px">${paragraphs}</div>`;
+    const result = await harness.evaluate(async (api, stackHtml: string) => {
+      const element = document.createElement('div');
+      element.innerHTML = stackHtml;
+      const pages: Array<Array<string>> = [];
+      await new api.Fragmenter().toPages({
+        stacks: [{ element, continuous: false }],
+        onPageStart: () => ({ width: '6.5in', height: '9in' }),
+        onPageRendered: ({ contentElement }) => {
+          document.body.appendChild(contentElement);
+          pages.push(
+            Array.from(
+              contentElement.querySelectorAll('p'),
+              (paragraph) => getComputedStyle(paragraph).textIndent,
+            ),
+          );
+          contentElement.remove();
+        },
+      });
+      return pages;
+    }, html);
+
+    expect(result).toHaveLength(2);
+    expect(result.flat()).toEqual(Array(15).fill('48px'));
   });
 
   it('breaks between lines of mixed sizes and inline images without cutting one', async () => {
