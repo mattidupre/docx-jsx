@@ -7,8 +7,8 @@ export const PREVIEW_ELEMENT_TAG_NAME = 'matti-docs-preview';
 
 /**
  * A live preview of a document, with no framework: give it the `pdf` markup
- * of a document (what `reactToHtml(Document, 'pdf')` returns, rendered
- * wherever React lives) and it paginates and shows it. Rendering again
+ * of a document (the library's own server render of it, which no public entry
+ * returns now) and it paginates and shows it. Rendering again
  * replaces the pages; removing the element takes its pages and stylesheets
  * out of the document, and putting it back renders the last markup again.
  *

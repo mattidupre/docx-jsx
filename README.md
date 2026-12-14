@@ -299,7 +299,8 @@ import { Preview, usePreview } from 'matti-docs/reactComponents';
 newer render replaces it or the preview unmounts.
 
 Without React, `<matti-docs-preview>` does the same for markup rendered
-elsewhere (`reactToHtml(Document, 'pdf')` on a server, or in a federated remote):
+elsewhere (on a server, or in a federated remote). It takes the `pdf` markup of
+the library's own server render, which no public entry returns now:
 
 ```ts
 definePreviewElement();
