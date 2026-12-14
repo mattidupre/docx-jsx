@@ -29,7 +29,12 @@ import {
   typographyOptionsToFlat,
 } from '../../entities';
 import { resolveDocumentFontFiles } from '../../lib/documentFonts';
-import { type HtmlNode, mapHtmlToDocument } from '../../lib/mapHtmlToDocument';
+import {
+  type HtmlNode,
+  type HtmlTextNode,
+  mapHtmlToDocument,
+} from '../../lib/mapHtmlToDocument';
+import { isObject } from '../../utils/utilities';
 import { isKeyOf } from '../../utils/object';
 import type { FragmentationLayout } from '../../fragmenter/model';
 import type {
@@ -38,6 +43,7 @@ import type {
   FragmentationRules,
   TagName,
   UnitsSize,
+  VariantName,
   INTRINSIC_VARIANT_TAG_NAMES,
 } from '../../entities';
 import {
@@ -126,6 +132,31 @@ const STRUCTURAL_CHILDREN_ELEMENT_TYPES = [
  */
 const HYPERLINK_VARIANT_NAME =
   'hyperlink' satisfies keyof typeof INTRINSIC_VARIANT_TAG_NAMES;
+
+/**
+ * The variant whose character style a run takes. CSS styles every `a[href]`
+ * with the `hyperlink` variant, so a run takes it when a link is nearer to it
+ * than any element with a variant of its own.
+ */
+const toRunVariant = ({ data }: HtmlTextNode): undefined | VariantName => {
+  // A text node carries the data of the element around it, `element` included.
+  for (const ancestor of [...data.parentData, data].reverse()) {
+    if (
+      'element' in ancestor &&
+      isObject(ancestor.element) &&
+      ancestor.element.variant !== undefined
+    ) {
+      return data.elementsContext.variant;
+    }
+    if (
+      ancestor.parentTagNames.at(-1) === 'a' &&
+      ancestor.elementsContext.isInsideHyperlink
+    ) {
+      return HYPERLINK_VARIANT_NAME;
+    }
+  }
+  return data.elementsContext.variant;
+};
 
 const NO_BREAK_SPACE = '\u00a0';
 
@@ -314,12 +345,7 @@ const createDocx = async (
           font: MONOSPACE_DOCX_FONT_NAME,
         }),
         ...parseTextRunOptions(fonts, contentOptions, inheritedTypography),
-        style: variantNameToCharacterStyleId(
-          elementsContext.variant ??
-            (elementsContext.isInsideHyperlink
-              ? HYPERLINK_VARIANT_NAME
-              : undefined),
-        ),
+        style: variantNameToCharacterStyleId(toRunVariant(node)),
       };
 
       // Word has no run-level "do not wrap": non-breaking spaces are what
