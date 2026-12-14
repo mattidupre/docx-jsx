@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import { kebabCase, transform } from 'lodash';
+import { kebabCase } from 'lodash';
+import type { StyleSheetsValue } from '../entities/options';
 
 export type CssVarName = `--${string}`;
 
@@ -115,29 +116,24 @@ export const cssRulesArrayToString = (cssRules: CssRulesArray) => {
   return styleStrings.join('\n');
 };
 
-export const toCssStyleSheets = (...values: ReadonlyArray<any>) =>
+const toCssStyleSheet = async (value: Exclude<StyleSheetsValue, undefined>) => {
+  if (value instanceof CSSStyleSheet) {
+    return value;
+  }
+  const text =
+    value instanceof URL
+      ? await (await fetch(value)).text()
+      : value instanceof HTMLStyleElement
+        ? (value.textContent ?? '')
+        : value;
+  if (typeof text !== 'string') {
+    throw new TypeError('Invalid stylesheet value');
+  }
+  return new CSSStyleSheet().replace(text);
+};
+
+/** One sheet per value, in order; a falsy value is left out. */
+export const toCssStyleSheets = (...values: ReadonlyArray<StyleSheetsValue>) =>
   Promise.all(
-    transform(
-      values,
-      async (styleSheets, value) => {
-        if (!value) {
-          return;
-        }
-        if (value instanceof CSSStyleSheet) {
-          styleSheets.push(value);
-          return;
-        }
-        let valueString = value;
-        if (value instanceof URL) {
-          valueString = await (await fetch(value)).text();
-        }
-        if (typeof valueString === 'string') {
-          const styleSheet = new CSSStyleSheet();
-          styleSheets.push(styleSheet.replace(valueString));
-          return;
-        }
-        throw new TypeError('Invalid stylesheet value');
-      },
-      [] as Array<CSSStyleSheet | Promise<CSSStyleSheet>>,
-    ),
+    values.flatMap((value) => (value ? [toCssStyleSheet(value)] : [])),
   );
