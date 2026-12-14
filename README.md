@@ -24,14 +24,20 @@ Two ideas hold it together:
 ## Install
 
 ```sh
-pnpm add matti-docs
+pnpm add matti-docs@npm:@mattidupre/matti-docs
 ```
+
+The package is published privately to GitHub Packages, so the install needs a
+token with `read:packages` for `npm.pkg.github.com` (for example in
+`~/.npmrc`). The alias keeps the imports `matti-docs/...`.
 
 Node 22.12 or newer (`engines.node`). The floor is the one `puppeteer-core` 25
 imposes. Development runs on Node 26, and `.nvmrc` pins that major.
 
-Peer dependencies (all declared optional, so a consumer that only renders DOCX
-on a server does not have to install the DOM half):
+Peer dependencies (all declared optional). `react` and `react-dom` are
+necessary for every renderer and for `matti-docs/reactComponents`; only
+`matti-docs/previewElement`, `matti-docs/utils` and `matti-docs/panda-preset`
+run without them:
 
 | Package | Range |
 | --- | --- |
@@ -39,6 +45,7 @@ on a server does not have to install the DOM half):
 | `react-dom` | `19.x` |
 | `@types/react` | `19.x` |
 | `@types/react-dom` | `19.x` |
+| `@pandacss/dev` | `2.0.0-beta.18` (`matti-docs/panda-preset` only) |
 
 Entry points are subpath exports, one per module:
 
@@ -642,7 +649,8 @@ path: write `pnpm exec vitest run src/lib/styles.test.ts -u`, never
 
 Every renderer produces 96 DPI pages, so a default page is 816 × 1056 px in all
 three. Fixtures live in `src/fixtures/visualDocuments/` (typography, grid, split,
-columns, breaks, lists, links, svg, media, navigation) and each is asserted four
+columns, breaks, lists, links, svg, media, navigation, table, masonry, trim,
+embedded-fonts) and each is asserted four
 ways: page images against the committed baseline, page size, HTML page count
 against PDF page count, and a **DOCX-vs-PDF drift** metric — the mean/max
 mismatch ratio over the pages both targets produced, asserted only as an upper
