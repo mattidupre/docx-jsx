@@ -502,7 +502,7 @@ targets set it on the content root and the DOCX writes it as `w:docDefaults`.
 ```
 
 - In CSS a variant becomes a rule setting custom properties on
-  `.matti-docs-variant-heading1`, plus — for the intrinsic variant names
+  `.matti-docs-variant-heading-1`, plus — for the intrinsic variant names
   `title`, `heading1`..`heading6`, `strong`, `listParagraph`, `hyperlink` — the
   matching bare tag, wrapped in `:where()` so an explicit variant still wins.
 - In DOCX a variant becomes a paragraph style linked to a character style (the
@@ -523,7 +523,7 @@ or a partial object:
 | Key | Default | Produces |
 | --- | --- | --- |
 | `elementClassName` | `matti-docs-element` | `matti-docs-element-grid-item` — one class per element type, styled by nothing in the library, for consumer CSS to hook onto |
-| `variantClassName` | `matti-docs-variant` | `matti-docs-variant-heading1` |
+| `variantClassName` | `matti-docs-variant` | `matti-docs-variant-heading-1` |
 | `cssVariable` | `matti-docs` | `--matti-docs-font-size` |
 
 Class order on an element is author → element → variant.
