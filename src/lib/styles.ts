@@ -419,23 +419,28 @@ export const createVariantStyleArray = (options: {
     rules.push([':where(:scope)', toStyleVars(defaultTypography)]);
   }
 
-  // Variant vars are attached to variant class names .[prefix]-[variant-name]
-  for (const variantName in variants) {
-    const intrinsicSelector =
+  const variantRules = Object.keys(variants).map((variantName) => ({
+    variantName,
+    intrinsicSelector:
       getValueOf(INTRINSIC_VARIANT_SELECTORS, variantName) ??
-      getValueOf(INTRINSIC_VARIANT_TAG_NAMES, variantName);
+      getValueOf(INTRINSIC_VARIANT_TAG_NAMES, variantName),
+    styleVars: toStyleVars(variants[variantName]),
+  }));
 
-    const variantSelectors = [
-      `:where(.${variantNameToClassName({ prefixes }, variantName)})`,
-      intrinsicSelector ? `:where(${intrinsicSelector})` : [],
-    ].flat();
+  // Variant tags set variant CSS vars. They come before every variant class,
+  // so an element's explicit variant wins over a variant bound to its tag, as
+  // it does in `resolveBlockTypography`.
+  for (const { intrinsicSelector, styleVars } of variantRules) {
+    if (intrinsicSelector) {
+      rules.push([`:where(${intrinsicSelector})`, styleVars]);
+    }
+  }
 
-    const variantSelectorSelf = variantSelectors.join(', ');
-
+  // Variant vars are attached to variant class names .[prefix]-[variant-name]
+  for (const { variantName, styleVars } of variantRules) {
     rules.push([
-      // Variant tags set variant CSS vars.
-      variantSelectorSelf,
-      toStyleVars(variants[variantName]),
+      `:where(.${variantNameToClassName({ prefixes }, variantName)})`,
+      styleVars,
     ]);
   }
 
