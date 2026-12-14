@@ -94,6 +94,7 @@ export default function pluginSourceLoader({
         }
 
         const result = await bundle.generate(rollupOptions?.output ?? {});
+        await bundle.close();
 
         if (result.output.length !== 1) {
           this.warn(`Invalid output for entry ${id}`);
