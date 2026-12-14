@@ -2,10 +2,8 @@ import {
   AlignmentType,
   BorderStyle,
   HeightRule,
-  type IParagraphPropertiesOptions,
   type ITableBordersOptions,
   type ITableWidthProperties,
-  type FileChild,
   ShadingType,
   type Table,
   TableLayoutType,
@@ -30,6 +28,7 @@ import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
 import { toBorderWidthEighths, toWholeTwip } from './entities';
 import { toDocxColor } from './toDocxColor';
 import { parseParagraphOptions } from './typographyOptionsToDocx';
+import { toCellChildren } from './paragraphToDocx';
 import { RepeaterTableCell, type RepeaterFactory } from './repeaterToDocx';
 
 /**
@@ -159,19 +158,6 @@ const toColumnWidthsTwip = (
   return (columnWidths as ReadonlyArray<UnitsSize>).map(toWholeTwip);
 };
 
-/**
- * Builds the blocks of one cell. A `w:tc` without a block-level child makes
- * the document unreadable, so bare runs are gathered into a paragraph of their
- * own; `htmlToDocx` owns that rule for every container it fills.
- */
-type TableCellChildren = (
-  children: ReadonlyArray<unknown>,
-  options: {
-    paragraphOptions?: IParagraphPropertiesOptions;
-    keepLines: boolean;
-  },
-) => ReadonlyArray<FileChild>;
-
 type TableToDocxOptions = {
   fonts: FontsConfig;
   /** The width of one line of text, in twips: the page or column text width. */
@@ -180,7 +166,6 @@ type TableToDocxOptions = {
   keepChildrenTogether: boolean;
   /** The document's fragmentation rules for tables. */
   tableRules: FragmentationRules['tables'];
-  toCellChildren: TableCellChildren;
   repeaters: RepeaterFactory;
 };
 
@@ -206,7 +191,6 @@ export const tableToDocx = (
     contentWidthTwip,
     keepChildrenTogether,
     tableRules,
-    toCellChildren,
     repeaters,
   }: TableToDocxOptions,
 ): Table | ReadonlyArray<never> => {
