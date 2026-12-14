@@ -219,7 +219,8 @@ const renderPages = async (
 
   // An image sized on one axis takes its height from the loaded file, so the
   // images of the content, headers and footers are decoded before anything
-  // is measured. A failed image keeps the size it has.
+  // is measured. A failed image keeps the size it has. A lazy image never
+  // loads while detached, so it loads eagerly instead.
   const stacks = createStackElements(stacksOptions);
   await Promise.all(
     [
@@ -231,9 +232,12 @@ const renderPages = async (
         ]),
       ),
     ].flatMap((node) =>
-      Array.from(node?.querySelectorAll('img') ?? [], (image) =>
-        image.decode().catch(() => undefined),
-      ),
+      Array.from(node?.querySelectorAll('img') ?? [], (image) => {
+        if (image.loading === 'lazy') {
+          image.loading = 'eager';
+        }
+        return image.decode().catch(() => undefined);
+      }),
     ),
   );
 
