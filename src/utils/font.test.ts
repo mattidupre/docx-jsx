@@ -191,6 +191,18 @@ describe('matchFont', () => {
       ],
       {},
     ],
+    [
+      [
+        [
+          { fontWeight: 700, fontStyle: 'italic' },
+          { fontWeight: 700, fontStyle: 'oblique' },
+          { fontWeight: 300, fontStyle: 'normal' },
+          { fontWeight: 200, fontStyle: 'normal' },
+        ],
+        { fontWeight: 700, fontStyle: 'normal' },
+      ],
+      { fontWeight: 300, fontStyle: 'normal' },
+    ],
   ] as const;
 
   for (const subject of SUBJECTS) {

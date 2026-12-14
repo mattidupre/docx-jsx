@@ -206,8 +206,9 @@ export const matchFontFace = <TFont extends FontFaceOptions>(
       }
     }
 
-    // Remove the fonts from the cloned array for the next run.
-    for (const matchedIndex of matchedFontWeightIndexes) {
+    // Remove the fonts from the cloned array for the next run, last index
+    // first so that each splice leaves the indexes still to remove in place.
+    for (const matchedIndex of matchedFontWeightIndexes.toReversed()) {
       remainingFontFaces.splice(matchedIndex, 1);
     }
   }
