@@ -75,6 +75,7 @@ import {
   Paragraph,
   TabRun,
   hasImageRun,
+  isBlockChild,
   toBlockChildren,
   toTabStops,
   withLineSpacing,
@@ -384,6 +385,12 @@ const createDocx = async (
         paragraphOptions: undefined | IParagraphPropertiesOptions,
         extraOptions?: Omit<IParagraphOptions, 'children'>,
       ) => {
+        if (node.children.flat(Infinity).some(isBlockChild)) {
+          // A `w:p` holding a `w:p` or a `w:tbl` makes the document unreadable.
+          throw new TypeError(
+            `A <${node.tagName}> cannot hold a block (a paragraph, table, Divider, Spacer or Split) in a DOCX.`,
+          );
+        }
         const { lineBox, paragraphLineBox } = elementLineBox();
         const options: IParagraphOptions = {
           ...paragraphOptions,

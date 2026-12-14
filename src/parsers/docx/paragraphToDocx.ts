@@ -102,7 +102,7 @@ export const toTabStops = (
 
 export type BlockChild = FileChild;
 
-const isBlockChild = (value: unknown): value is BlockChild =>
+export const isBlockChild = (value: unknown): value is BlockChild =>
   value instanceof FileChild;
 
 const keepParagraphLines = (child: BlockChild): BlockChild => {

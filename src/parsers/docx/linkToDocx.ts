@@ -5,6 +5,7 @@ import {
   type ParagraphChild,
 } from 'docx';
 import type { HtmlElementNode } from '../../lib/mapHtmlToDocument';
+import { isBlockChild } from './paragraphToDocx';
 
 /**
  * An `href` that begins with this points at a `Bookmark` in this document
@@ -54,6 +55,12 @@ const toBookmarkName = (id: string): string => {
 
 /** An `<a>`: a hyperlink to its `href`, marked as a bookmark by its `id`. */
 export const linkToDocx = (node: HtmlElementNode) => {
+  if (node.children.flat(Infinity).some(isBlockChild)) {
+    // A `w:hyperlink` holds runs only, inside a paragraph.
+    throw new TypeError(
+      'An <a> cannot hold a block (a paragraph, table, Divider, Spacer or Split) in a DOCX.',
+    );
+  }
   const { href, id } = node.properties;
   // Run properties reach the link through the runs inside it; a
   // hyperlink carries nothing but its target.
