@@ -54,7 +54,7 @@ export const createPreviewController = (
     const overflowY = (1 - scale) * size.height;
     documentEl.style.transformOrigin = 'top center';
     documentEl.style.transform = `scale(${scale})`;
-    documentEl.style.marginBottom = `-${overflowY}px`;
+    documentEl.style.marginBottom = `${-overflowY}px`;
   };
 
   const removeCurrent = () => {
