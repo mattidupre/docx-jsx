@@ -29,7 +29,16 @@ export type UsePreviewOptions = PreviewRenderOptions & {
  */
 export const usePreview = (
   children: ReactElement | Array<ReactElement>,
-  { initialStyleSheets, styleSheets, onDocument, autoscale }: UsePreviewOptions,
+  {
+    initialStyleSheets,
+    styleSheets,
+    onDocument,
+    pageClassName,
+    fonts,
+    fragmentation,
+    onLayout,
+    autoscale,
+  }: UsePreviewOptions,
 ): PreviewHandle => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const previewElRef = useRef<HTMLDivElement>(null);
@@ -65,13 +74,26 @@ export const usePreview = (
         initialStyleSheets,
         styleSheets,
         onDocument,
+        pageClassName,
+        fonts,
+        fragmentation,
+        onLayout,
       })
       .then((isApplied) => {
         if (isApplied) {
           setIsLoading(false);
         }
       });
-  }, [initialStyleSheets, styleSheets, onDocument, WrappedDocumentRoot]);
+  }, [
+    initialStyleSheets,
+    styleSheets,
+    onDocument,
+    pageClassName,
+    fonts,
+    fragmentation,
+    onLayout,
+    WrappedDocumentRoot,
+  ]);
 
   useEffect(() => {
     controllerRef.current?.setAutoscale(Boolean(autoscale));
