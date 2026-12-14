@@ -427,7 +427,9 @@ gathered into one. `rowSpan` reaches Word as `w:vMerge` — `docx` writes the
 continuation cells of the rows below — so it means the same thing in all three
 targets. `TableRow` and `TableCell` must be rendered inside their parents, and a
 bare `<table>`, `<tr>`, `<td>` or `<th>` written as markup is refused rather
-than flattened into loose text in the DOCX.
+than flattened into loose text in the DOCX. Inside `Raw` the same tags are not
+validated: they contribute their text, as any raw tag Word has no equivalent
+for does.
 
 ## The typography model
 
