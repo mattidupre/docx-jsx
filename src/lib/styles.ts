@@ -74,10 +74,11 @@ const isCssFontFamilyName = (name: string) =>
  * A literal `font-family` list with each name that is not an identifier
  * sequence quoted. `Source Sans 3` unquoted is invalid CSS, so the declaration
  * that reads it would be dropped, while `@font-face` declares the family
- * quoted. Variables and lists that are valid already are left as written.
+ * quoted. Variables, functions, lists with a quoted name (which may hold a
+ * comma) and lists that are valid already are left as written.
  */
 const quoteFontFamilyNames = (fontFamily: string): string => {
-  if (!fontFamily || fontFamily.startsWith('--') || fontFamily.includes('(')) {
+  if (!fontFamily || fontFamily.startsWith('--') || /[("']/.test(fontFamily)) {
     return fontFamily;
   }
   const names = fontFamily.split(',').map((name) => name.trim());
