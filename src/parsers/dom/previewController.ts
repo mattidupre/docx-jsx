@@ -61,6 +61,21 @@ export const createPreviewController = (
     documentEl.style.marginBottom = `${-overflowY}px`;
   };
 
+  const stopAutoscale = () => {
+    if (!observer) {
+      return;
+    }
+    observer.disconnect();
+    observer = undefined;
+    current?.documentEl.style.removeProperty('transform');
+    current?.documentEl.style.removeProperty('transform-origin');
+    current?.documentEl.style.removeProperty('margin-bottom');
+    hostElement.style.removeProperty('width');
+    hostElement.style.removeProperty('display');
+    hostElement.style.removeProperty('justify-content');
+    hostElement.style.removeProperty('align-items');
+  };
+
   const removeCurrent = () => {
     if (!current) {
       return;
@@ -106,18 +121,7 @@ export const createPreviewController = (
     },
     setAutoscale: (autoscale) => {
       if (!autoscale) {
-        if (!observer) {
-          return;
-        }
-        observer.disconnect();
-        observer = undefined;
-        current?.documentEl.style.removeProperty('transform');
-        current?.documentEl.style.removeProperty('transform-origin');
-        current?.documentEl.style.removeProperty('margin-bottom');
-        hostElement.style.removeProperty('width');
-        hostElement.style.removeProperty('display');
-        hostElement.style.removeProperty('justify-content');
-        hostElement.style.removeProperty('align-items');
+        stopAutoscale();
         return;
       }
       if (observer) {
@@ -140,8 +144,7 @@ export const createPreviewController = (
       pendingStyles?.dispose();
       pendingStyles = undefined;
       removeCurrent();
-      observer?.disconnect();
-      observer = undefined;
+      stopAutoscale();
     },
   };
 };
