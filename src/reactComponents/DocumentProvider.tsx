@@ -20,15 +20,14 @@ export function DocumentProvider({
   fragmentation,
   children,
 }: DocumentProviderProps) {
-  const prevDocumentOptions = (useContext(ReactContentContext) ??
-    {}) satisfies DocumentOptions;
+  const parentContent = useContext(ReactContentContext);
 
   const documentOptions = useMemo(
     () =>
       assignDocumentOptions(
         {},
         { size, variants, prefixes, fonts, defaultTypography, fragmentation },
-        prevDocumentOptions,
+        parentContent,
       ),
     [
       size,
@@ -37,7 +36,7 @@ export function DocumentProvider({
       fonts,
       defaultTypography,
       fragmentation,
-      prevDocumentOptions,
+      parentContent,
     ],
   );
 

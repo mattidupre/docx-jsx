@@ -2,13 +2,13 @@
  * Flow parity check between the Chrome PDF and Word's rendering. Manual, not CI.
  *
  *   pnpm exec vite-node scripts/flowParity.ts [--font arial.ttf] [--out dir]
- *     [--only flow,breaks,columns,trim,masonry] [--word word.pdf]
+ *     [--only flow,breaks,columns,trim,masonry,embed] [--word word.pdf]
  *   pnpm exec vite-node scripts/flowParity.ts --compare first.pdf second.pdf
  *
  * Without `--word` it writes the probe DOCX and the Chrome PDF to the output
  * directory. The DOCX holds every probe (S1-S5 flow, T1-T6 break rules, the
- * column cases, U1-U4 trimmed text and the M1-M14 masonry groups), so it is
- * opened in Word once:
+ * column cases, U1-U4 trimmed text, the M1-M14 masonry groups and the E1
+ * embedded font prose), so it is opened in Word once:
  *
  *   1. Copy the DOCX into ~/Library/Containers/com.microsoft.Word/Data/Documents/
  *      (the sandbox Word can read).

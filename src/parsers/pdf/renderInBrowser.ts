@@ -1,9 +1,7 @@
-import path from 'node:path';
-import fs from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import type { Browser, Page } from 'puppeteer-core';
 import type { FontsConfig } from '../../entities';
 import { resolveDocumentFonts } from '../../lib/documentFonts';
+import { readPublicFile } from '../../lib/publicFiles';
 import { htmlToScript, type ScriptResult } from '../script';
 
 const EMPTY_URL = 'file://empty.html';
@@ -61,26 +59,34 @@ export const renderInBrowser = async <TResult>(
     page.on('console', (msg) => console.info('Puppeteer:', msg.text()));
 
     page.on('request', async (interceptedRequest) => {
-      const relativePath = interceptedRequest.url().replace(EMPTY_URL, '');
-      if (relativePath === '/') {
+      const url = interceptedRequest.url();
+      if (!url.startsWith(EMPTY_URL)) {
+        return interceptedRequest.continue();
+      }
+      let src: string;
+      try {
+        src = decodeURIComponent(new URL(url).pathname);
+      } catch {
+        return interceptedRequest.continue();
+      }
+      if (src === '/') {
         return interceptedRequest.respond({
           contentType: 'text/html',
           body: EMPTY_DOCUMENT,
         });
       }
-      if (publicDirectory) {
-        const requestFilePath = path.join(publicDirectory, relativePath);
-        // Read before responding: a request that is neither responded to nor
-        // continued leaves the page waiting until it times out.
-        const body = existsSync(requestFilePath)
-          ? await fs.readFile(requestFilePath).catch((error: unknown) => {
-              console.error(`Cannot read ${requestFilePath}`, error);
-              return undefined;
-            })
-          : undefined;
-        if (body) {
-          return interceptedRequest.respond({ body });
-        }
+      // Read before responding: a request that is neither responded to nor
+      // continued leaves the page waiting until it times out. The DOCX target
+      // and the font metrics read through the same function, but with the
+      // authored `src`, while this reads the request's decoded URL path,
+      // without query or hash: the two agree only for a plain path or a
+      // `data:` URL.
+      const { data } = await readPublicFile(src, {
+        publicDirectory,
+        label: 'file',
+      });
+      if (data) {
+        return interceptedRequest.respond({ body: data });
       }
       interceptedRequest.continue();
     });

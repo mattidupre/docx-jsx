@@ -6,7 +6,6 @@ import {
   type Plugin,
   type InputPluginOption,
   type RollupCache,
-  type RollupBuild,
 } from 'rollup';
 
 const PLUGIN_NAME = 'bundled-source-loader';
@@ -20,35 +19,28 @@ const LOADER_QUERY = '?source';
  */
 const LOADER_QUERY_FILTER = /\?source$/;
 
-const META_KEY = `is-${PLUGIN_NAME}`;
-
 const getInlineBase = (id: string) =>
   id.endsWith(LOADER_QUERY) ? id.replace(LOADER_QUERY, '') : undefined;
 
-type PluginInstance = Plugin<any>;
-
-type PluginOptions = InputOptions & { output?: OutputOptions };
+type PluginOptions = InputOptions & {
+  plugins: InputPluginOption;
+  output?: OutputOptions;
+};
 
 /**
- * Load the fully-bundled source code for an IIFE module.
- * Looks for the ?code loader query.
- * @example const inlineCode = import('./foo?code'); eval(inlineCode);
+ * Load the fully-bundled source code of a module as a string default export,
+ * in the `output.format` the caller passes (cjs for this library).
+ * Looks for the ?source loader query.
+ * @example import inlineCode from './foo?source';
  */
 export default function pluginSourceLoader({
-  plugins: pluginPluginsOption,
+  plugins,
   ...rollupOptions
-}: PluginOptions) {
-  let plugins: InputPluginOption;
+}: PluginOptions): Plugin {
   let cache: undefined | RollupCache = undefined;
   let currentInputOptions: NormalizedInputOptions;
 
-  const builds: Map<string, RollupBuild> = new Map();
-
-  const instance = {} as PluginInstance;
-
-  plugins = pluginPluginsOption ?? [instance];
-
-  Object.assign<PluginInstance, PluginInstance>(instance, {
+  return {
     name: PLUGIN_NAME,
 
     buildStart(options) {
@@ -71,9 +63,6 @@ export default function pluginSourceLoader({
       }
 
       return {
-        meta: {
-          [META_KEY]: true,
-        },
         id: `${id}${LOADER_QUERY}`,
         moduleSideEffects: true,
       };
@@ -104,9 +93,8 @@ export default function pluginSourceLoader({
           cache = bundle.cache;
         }
 
-        builds.set(id, bundle);
-
         const result = await bundle.generate(rollupOptions?.output ?? {});
+        await bundle.close();
 
         if (result.output.length !== 1) {
           this.warn(`Invalid output for entry ${id}`);
@@ -124,7 +112,5 @@ export default function pluginSourceLoader({
         return `export default ${JSON.stringify(code)};`;
       },
     },
-  });
-
-  return instance;
+  };
 }

@@ -7,7 +7,7 @@ import postcss from 'postcss';
 const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The compiled stylesheets, as a string module. */
-export const STYLES_PATH = 'src/generated/styles.ts';
+const STYLES_PATH = 'src/generated/styles.ts';
 
 const LAYER_ORDER = '@layer reset, base, tokens, recipes, utilities;';
 
@@ -27,7 +27,7 @@ type PandaDiagnostic = { readonly code: string; readonly message: string };
  * `stripLayerOrderStatements`. Any Panda diagnostic fails the build rather
  * than shipping silently broken CSS.
  */
-export const compileLayerCss = async (configPath: string): Promise<string> => {
+const compileLayerCss = async (configPath: string): Promise<string> => {
   const { compiler } = await createNodeDriver({ cwd: ROOT_DIR, configPath });
   const layers = compiler.getLayerCss({ layers: ['reset', 'base'] });
   const diagnostics: ReadonlyArray<PandaDiagnostic> = layers.diagnostics;
@@ -60,7 +60,7 @@ const removeSignature = (root: postcss.Root) => {
  * DOM carry none. `stripLayerOrderStatements` only removes the `@layer a, b;`
  * statement; the blocks themselves are unwrapped here.
  */
-export const unwrapLayers = (css: string): string => {
+const unwrapLayers = (css: string): string => {
   const root = postcss.parse(css);
   root.walkAtRules('layer', (atRule) => {
     if (atRule.nodes) {
@@ -78,7 +78,7 @@ export const unwrapLayers = (css: string): string => {
  * kept, declared in matti-kit's order, and preflight's `html, :host` rule is
  * dropped.
  */
-export const toShadowCss = (css: string): string => {
+const toShadowCss = (css: string): string => {
   if (!HOST_RESET_RULE.test(css)) {
     throw new Error(
       "Panda's reset no longer has the expected `html, :host` rule; update HOST_RESET_RULE in scripts/buildStyles.ts.",
@@ -89,7 +89,7 @@ export const toShadowCss = (css: string): string => {
   return `${LAYER_ORDER}\n${root.toString().trim()}`;
 };
 
-export const compileStyles = async () => ({
+const compileStyles = async () => ({
   NEUTRAL_STYLES: unwrapLayers(
     await compileLayerCss('panda.neutral.config.ts'),
   ),

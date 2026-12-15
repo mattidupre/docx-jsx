@@ -1,24 +1,12 @@
-import type { CSSProperties, ReactNode } from 'react';
-import type { VariantName, TypographyOptions } from '../entities';
 import { InternalElement } from './InternalElement';
-import type { ExtendableProps } from './entities';
+import type { PresentationProps, SplitSideProps } from './entities';
 import { Typography } from './Typography';
 import { useEnvironment } from './useEnvironment';
 
-export type TabSplitProps = ExtendableProps &
-  TypographyOptions & {
+export type TabSplitProps = PresentationProps &
+  SplitSideProps & {
     as?: 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-    variant?: VariantName;
-    left: ReactNode;
-    classNameLeft?: string;
-    styleLeft?: CSSProperties;
-    right: ReactNode;
-    classNameRight?: string;
-    styleRight?: CSSProperties;
   };
-
-// TODO: If not within a <Document> or if target is web:
-// do not encode data set CSS variables on element
 
 export function TabSplit({
   as = 'p',

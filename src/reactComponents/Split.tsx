@@ -1,23 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react';
-import type { VariantName, TypographyOptions } from '../entities';
 import { InternalElement } from './InternalElement';
-import type { ExtendableProps } from './entities';
+import type { PresentationProps, SplitSideProps } from './entities';
 import { Typography } from './Typography';
 
-export type SplitProps = ExtendableProps &
-  TypographyOptions & {
+export type SplitProps = PresentationProps &
+  SplitSideProps & {
     as?: 'div';
-    variant?: VariantName;
-    left: ReactNode;
-    classNameLeft?: string;
-    styleLeft?: CSSProperties;
-    right: ReactNode;
-    classNameRight?: string;
-    styleRight?: CSSProperties;
   };
-
-// TODO: If not within a <Document> or if target is web:
-// do not encode data set CSS variables on element
 
 export function Split({
   as = 'div',

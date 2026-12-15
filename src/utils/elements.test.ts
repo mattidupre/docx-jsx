@@ -3,9 +3,7 @@ import { getElementInnerSize, getElementOuterSize } from './elements';
 
 /**
  * The suite runs without a DOM, so the two size helpers are exercised against
- * the handful of properties they actually read. `createElementChild` needs a
- * real `document` (element namespaces cannot be faked meaningfully) and is not
- * covered here.
+ * the handful of properties they actually read.
  */
 type ElementBox = {
   isConnected: boolean;

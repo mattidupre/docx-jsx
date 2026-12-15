@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import type { TagName } from '../entities';
 import { InternalElement } from './InternalElement';
 
-export type RawProps<TTagName extends TagName> = HTMLAttributes<TTagName> & {
+export type RawProps<TTagName extends TagName> = HTMLAttributes<HTMLElement> & {
   as: TTagName;
   children: ReactNode;
 };

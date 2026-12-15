@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
  * imports may import this.
  */
 
-const DATA_URL_EXP = /^data:([^;,]*)(;base64)?,([\S\s]*)$/;
+const DATA_URL_EXP = /^data:([^,]*?)(;base64)?,([\S\s]*)$/;
 
 const decodeDataUrl = (src: string, label: string): undefined | Uint8Array => {
   const [, , base64, payload] = DATA_URL_EXP.exec(src) ?? [];
@@ -37,9 +37,11 @@ export type PublicFile =
 
 /**
  * Where the browser would have fetched `src` from, read from disk instead: a
- * `data:` URL, the file under `publicDirectory` (tried first, so the same
- * `src` resolves to the same file as the PDF target's request interception),
- * or an absolute path. When nothing matches, the paths that were tried.
+ * `data:` URL, the file under `publicDirectory` (tried first), or an absolute
+ * path. The PDF target's request interception passes the decoded URL path of
+ * each request, without query or hash, while the DOCX target passes the
+ * authored `src`, so the two resolve the same file only for a plain path or a
+ * `data:` URL. When nothing matches, the paths that were tried.
  *
  * `label` names the file in the error a malformed data URL throws.
  */

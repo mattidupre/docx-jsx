@@ -115,7 +115,7 @@ describe('useInjectStyleSheets', () => {
     );
 
     expect(afterRemoval).toEqual([OTHER_CSS]);
-    // Without the `-1` guard the cleanup would splice out the last adopted
+    // A cleanup that spliced by index would take out the last adopted
     // stylesheet, which belongs to somebody else.
     expect(afterUnmount).toEqual([OTHER_CSS]);
   });

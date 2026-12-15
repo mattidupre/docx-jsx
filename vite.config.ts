@@ -66,7 +66,6 @@ export default defineConfig({
   test: {
     include: ['./src/**/*.test.{js,jsx,ts,tsx}'],
     globalSetup: ['./scripts/vitestGlobalSetup.ts'],
-    // includeSource: ['./src/**/*.{js,jsx,ts,tsx}'],
     // Launching Chrome and paginating the mock document is slow.
     testTimeout: 60_000,
     hookTimeout: 60_000,

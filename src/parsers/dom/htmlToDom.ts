@@ -64,9 +64,10 @@ export const htmlToDom = async (
     fragmentation,
     onDocument,
     onLayout,
-    documentStyles = createDocumentStyles(document),
+    documentStyles: documentStylesOption,
   }: HtmlToDomOptions = {},
 ): Promise<HTMLElement> => {
+  const documentStyles = documentStylesOption ?? createDocumentStyles(document);
   // Pages are laid out and measured in the current document, then shown in
   // the one `documentStyles` belongs to. When those differ (a preview in an
   // iframe) the measuring document gets the same stylesheets for as long as
@@ -87,6 +88,13 @@ export const htmlToDom = async (
       documentStyles,
       measureStyles,
     });
+  } catch (error) {
+    // A registry the caller gave is the caller's to dispose; one made here
+    // would otherwise keep the failed render's stylesheets on the document.
+    if (!documentStylesOption) {
+      documentStyles.dispose();
+    }
+    throw error;
   } finally {
     if (measureStyles !== documentStyles) {
       measureStyles.dispose();
@@ -151,10 +159,11 @@ const renderPages = async (
     documentType: 'pdf',
   });
   if (fontFaceCss) {
-    // `@font-face` is ignored inside a shadow root, so custom fonts are
-    // registered on the documents themselves. The Fragmenter loads the faces
-    // of these families, and of any other the content uses, before it
-    // measures.
+    // `@font-face` is ignored inside a shadow root (where the Fragmenter
+    // measures) and cannot be scoped to the pages, so custom fonts are
+    // registered on the documents themselves, outside the pages' scope. The
+    // Fragmenter loads the faces of these families, and of any other the
+    // content uses, before it measures.
     for (const styles of new Set([measureStyles, documentStyles])) {
       styles.adopt(fontFaceCss);
     }
@@ -209,7 +218,29 @@ const renderPages = async (
   const shadowStyleSheet = new CSSStyleSheet();
   shadowStyleSheet.replaceSync(PAGE_SHADOW_STYLES);
 
-  // const perf = performance.now();
+  // An image sized on one axis takes its height from the loaded file, so the
+  // images of the content, headers and footers are decoded before anything
+  // is measured. A failed image keeps the size it has. A lazy image never
+  // loads while detached, so it loads eagerly instead.
+  const stacks = createStackElements(stacksOptions);
+  await Promise.all(
+    [
+      ...stacks.map(({ element }) => element),
+      ...stacksOptions.flatMap(({ layouts }) =>
+        Object.values(layouts).flatMap(({ header, footer }) => [
+          header,
+          footer,
+        ]),
+      ),
+    ].flatMap((node) =>
+      Array.from(node?.querySelectorAll('img') ?? [], (image) => {
+        if (image.loading === 'lazy') {
+          image.loading = 'eager';
+        }
+        return image.decode().catch(() => undefined);
+      }),
+    ),
+  );
 
   // Create a temporary element in which to lay out the page templates. The
   // Fragmenter measures content in a shadow root of its own, and the page
@@ -220,119 +251,128 @@ const renderPages = async (
   renderEl.style.pointerEvents = 'none';
   renderEl.style.zIndex = '-9999';
   document.body.appendChild(renderEl);
+  try {
+    const stackTemplates: Array<Partial<Record<LayoutType, PageTemplate>>> = [];
 
-  const stackTemplates: Array<Partial<Record<LayoutType, PageTemplate>>> = [];
+    // Pagination measures the content under the same rules it is displayed
+    // with: every stylesheet is scoped to the content root there exactly as it
+    // is scoped to the page root on screen.
+    const contentClassName = PAGE_CLASS_NAMES.name('contentRoot');
+    const fragmenter = new Fragmenter({
+      styles: styleSheets.map((styleSheet) =>
+        toScopedStyleSheet(styleSheet, `.${contentClassName}`),
+      ),
+      contentClassName,
+      // A call-level choice wins over the document's, as it does for fonts.
+      profile: resolveFragmentationProfile(
+        fragmentation ?? documentFragmentation,
+      ),
+      fontFamilies: Object.keys(fonts ?? documentFonts ?? {}),
+    });
 
-  // Pagination measures the content under the same rules it is displayed
-  // with: every stylesheet is scoped to the content root there exactly as it
-  // is scoped to the page root on screen.
-  const contentClassName = PAGE_CLASS_NAMES.name('contentRoot');
-  const fragmenter = new Fragmenter({
-    styles: styleSheets.map((styleSheet) =>
-      toScopedStyleSheet(styleSheet, `.${contentClassName}`),
-    ),
-    contentClassName,
-    // A call-level choice wins over the document's, as it does for fonts.
-    profile: resolveFragmentationProfile(
-      fragmentation ?? documentFragmentation,
-    ),
-    fontFamilies: Object.keys(fonts ?? documentFonts ?? {}),
-  });
-
-  // A page belongs to the stack whose content starts it: that stack's header,
-  // footer, margins and page size apply, and its `first` layout is used only
-  // when the page also starts that stack's content. `continuous` stacks that
-  // begin part way down a page therefore share the page of the stack above
-  // them, which is the only attribution a single header/footer pair can have.
-  const extendedTemplates: Array<PageTemplate> = [];
-  {
-    const pageTemplates: Array<PageTemplate> = [];
-    const layout = await fragmenter.toPages({
-      stacks: createStackElements(stacksOptions, {}),
-      onPageStart: ({ pageIndex, stackIndex, first }) => {
-        const {
-          margin,
-          layouts,
-          innerPageClassName,
-          outerPageClassName,
-          outerPageDataAttributes,
-          innerPageDataAttributes,
-        } = stacksOptions[stackIndex];
-
-        const layoutType: LayoutType = first ? 'first' : 'subsequent';
-
-        const stackTemplate = (stackTemplates[stackIndex] ??= {});
-
-        let template = stackTemplate[layoutType];
-        if (!template) {
-          template = new PageTemplate({
-            prefixes,
-            size,
+    // A page belongs to the stack whose content starts it: that stack's header,
+    // footer, margins and page size apply, and its `first` layout is used only
+    // when the page also starts that stack's content. `continuous` stacks that
+    // begin part way down a page therefore share the page of the stack above
+    // them, which is the only attribution a single header/footer pair can have.
+    const extendedTemplates: Array<PageTemplate> = [];
+    {
+      const pageTemplates: Array<PageTemplate> = [];
+      const layout = await fragmenter.toPages({
+        stacks,
+        onPageStart: ({ pageIndex, stackIndex, first }) => {
+          const {
             margin,
-            header: layouts[layoutType]?.header,
-            footer: layouts[layoutType]?.footer,
-            outerClassName: [outerPageClassName, pageClassName]
-              .filter(Boolean)
-              .join(' '),
-            innerClassName: innerPageClassName,
-            shadowStyleSheets: [shadowStyleSheet],
-            outerDataAttributes: {
-              ...outerPageDataAttributes,
-              ...PAGE_DATA_ATTRIBUTES.encodeDataAttributes({
-                documentStyles: renderStylesKey,
-              }),
-            },
-            innerDataAttributes: innerPageDataAttributes,
-          });
+            layouts,
+            innerPageClassName,
+            outerPageClassName,
+            outerPageDataAttributes,
+            innerPageDataAttributes,
+          } = stacksOptions[stackIndex];
 
-          // TODO: Do this in PageTemplate constructor.
-          renderEl.appendChild(template.element);
+          const layoutType: LayoutType = first ? 'first' : 'subsequent';
 
-          stackTemplate[layoutType] = template;
-        }
+          const stackTemplate = (stackTemplates[stackIndex] ??= {});
 
-        pageTemplates[pageIndex] = template;
+          let template = stackTemplate[layoutType];
+          if (!template) {
+            template = new PageTemplate({
+              prefixes,
+              size,
+              margin,
+              header: layouts[layoutType]?.header,
+              footer: layouts[layoutType]?.footer,
+              outerClassName: [outerPageClassName, pageClassName]
+                .filter(Boolean)
+                .join(' '),
+              innerClassName: innerPageClassName,
+              shadowStyleSheets: [shadowStyleSheet],
+              outerDataAttributes: {
+                ...outerPageDataAttributes,
+                ...PAGE_DATA_ATTRIBUTES.encodeDataAttributes({
+                  documentStyles: renderStylesKey,
+                }),
+              },
+              innerDataAttributes: innerPageDataAttributes,
+            });
 
-        return template.contentSize;
-      },
-      onPageRendered: ({ pageIndex, contentElement }) => {
-        const template = pageTemplates[pageIndex];
+            // TODO: Do this in PageTemplate constructor.
+            renderEl.appendChild(template.element);
 
-        if (!template) {
-          throw new Error(
-            `No page template was prepared for page ${pageIndex + 1}.`,
+            // A header or footer whose only text is a counter would be measured
+            // empty, so the template is measured with provisional numbers. The
+            // pages are extended from clones taken before these.
+            template.replaceCounters({
+              pageNumber: pageIndex + 1,
+              pageCount: pageIndex + 1,
+            });
+
+            stackTemplate[layoutType] = template;
+          }
+
+          pageTemplates[pageIndex] = template;
+
+          return template.contentSize;
+        },
+        onPageRendered: ({ pageIndex, contentElement }) => {
+          const template = pageTemplates[pageIndex];
+
+          if (!template) {
+            throw new Error(
+              `No page template was prepared for page ${pageIndex + 1}.`,
+            );
+          }
+
+          // Note that contentElement is NOT cloned. A page can hold content
+          // from several continuous stacks; all of it is kept, in document
+          // order, inside the template of the stack that starts the page. Each
+          // stack keeps its own element, as it had while it was measured:
+          // unwrapping it changes which selectors match (`:first-child`, the
+          // stack's class and data attributes), so the page would no longer be
+          // the height the Fragmenter filled.
+          extendedTemplates.push(
+            template.extend({
+              content: contentElement.querySelectorAll(`[${DATA_STACK_INDEX}]`),
+            }),
           );
-        }
+        },
+      });
+      onLayout?.(layout);
+    }
 
-        // Note that contentElement is NOT cloned. A page can hold content
-        // from several continuous stacks; all of it is kept, in document
-        // order, inside the template of the stack that starts the page. Each
-        // stack keeps its own element, as it had while it was measured:
-        // unwrapping it changes which selectors match (`:first-child`, the
-        // stack's class and data attributes), so the page would no longer be
-        // the height the Fragmenter filled.
-        extendedTemplates.push(
-          template.extend({
-            content: contentElement.querySelectorAll(`[${DATA_STACK_INDEX}]`),
-          }),
-        );
-      },
+    const pagesEl = document.createElement('div');
+
+    const pageCount = extendedTemplates.length;
+    extendedTemplates.forEach((template, pageIndex) => {
+      template.replaceCounters({
+        pageNumber: pageIndex + 1,
+        pageCount,
+      });
+      pagesEl.append(template.element);
     });
-    onLayout?.(layout);
+
+    return pagesEl;
+  } finally {
+    renderEl.remove();
   }
-
-  const pagesEl = document.createElement('div');
-
-  const pageCount = extendedTemplates.length;
-  extendedTemplates.forEach((template, pageIndex) => {
-    template.replaceCounters({
-      pageNumber: pageIndex + 1,
-      pageCount,
-    });
-    pagesEl.append(template.element);
-  });
-
-  renderEl.remove();
-
-  return pagesEl;
 };

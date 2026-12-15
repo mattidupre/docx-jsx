@@ -8,7 +8,7 @@ import type { FontsConfig } from '../../entities';
 import { DocumentProvider, Stack, Typography } from '../../reactComponents';
 import { reactToHtml } from '../../lib/reactToHtml';
 import { closeTestBrowser, launchTestBrowser } from '../../fixtures/browser';
-import { isErrorObject } from '../../utils/error';
+import { isErrorObject, stringifyErrorObject } from '../../utils/error';
 import { htmlToPdf } from './htmlToPdf';
 
 const SOURCE_FONT_PATH = path.join(
@@ -57,7 +57,9 @@ const documentHtml = () => reactToHtml(ServedFontDocument, 'pdf');
 
 const expectPdfText = (result: unknown): string => {
   if (isErrorObject(result)) {
-    throw new Error(`Expected a PDF, received an error: ${String(result)}`);
+    throw new Error(
+      `Expected a PDF, received an error: ${stringifyErrorObject(result)}`,
+    );
   }
   if (!(result instanceof Uint8Array)) {
     throw new TypeError('Expected a PDF, received a non-binary result.');

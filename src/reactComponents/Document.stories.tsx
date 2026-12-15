@@ -34,7 +34,11 @@ export const WebDocument: Story = {
 
 export const PreviewDocument: Story = {
   render: () => (
-    <Preview Loading={() => <h1>Loading</h1>} styleSheets={[styleSheetString]}>
+    <Preview
+      Loading={() => <h1>Loading</h1>}
+      styleSheets={[styleSheetString]}
+      pageClassName="page"
+    >
       <DocumentRoot />
     </Preview>
   ),

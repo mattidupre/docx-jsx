@@ -1,4 +1,6 @@
 import {
+  collapseMargins,
+  opensBlock,
   unitCountOf,
   type BlockKind,
   type MeasuredBlock,
@@ -7,6 +9,8 @@ import {
   type Placement,
 } from './model';
 import {
+  cloneDeep,
+  cloneShallow,
   isStyledElement,
   pairNodes,
   type ContainerSpan,
@@ -14,7 +18,7 @@ import {
   type DomPosition,
   type MeasuredStackDom,
   type StyledElement,
-} from './measure';
+} from './dom';
 
 /**
  * The render step: builds each page's content from its placements, cloning
@@ -28,27 +32,20 @@ import {
 const SPLIT_FROM_ATTRIBUTE = 'data-split-from';
 const SPLIT_TO_ATTRIBUTE = 'data-split-to';
 
-const cloneShallow = (element: StyledElement): StyledElement => {
-  const clone = element.cloneNode(false);
-  if (!isStyledElement(clone)) {
-    throw new TypeError('Expected an element clone.');
-  }
-  return clone;
-};
-
-const cloneDeep = (element: StyledElement): StyledElement => {
-  const clone = element.cloneNode(true);
-  if (!isStyledElement(clone)) {
-    throw new TypeError('Expected an element clone.');
-  }
-  return clone;
-};
-
-const markSplitFrom = (element: StyledElement) => {
+/**
+ * Marks a container a break cuts through at its top. Its `text-indent` stays:
+ * the blocks inside it inherit it.
+ */
+const markContainerSplitFrom = (element: StyledElement) => {
   element.setAttribute(SPLIT_FROM_ATTRIBUTE, '');
   element.style.setProperty('margin-top', '0');
   element.style.setProperty('padding-top', '0');
   element.style.setProperty('border-top-width', '0');
+};
+
+/** Marks a piece a break cuts through at its top, whose first line goes on. */
+const markSplitFrom = (element: StyledElement) => {
+  markContainerSplitFrom(element);
   element.style.setProperty('text-indent', '0');
 };
 
@@ -349,10 +346,6 @@ export const continueStack = (
 
 type Track = { span: ContainerSpan; last: number; complete: boolean };
 
-/** Whether a placement carries on from a piece of its block placed before. */
-const continues = ({ block, from }: Placement): boolean =>
-  from > 0 || block.continuation;
-
 /**
  * Builds the content of one page. `stackDomOf` returns the measurement a
  * block of the page's placements comes from.
@@ -384,8 +377,8 @@ export const renderPage = (
     let clone = stackClones.get(stackIndex);
     if (!clone) {
       clone = cloneShallow(stackDom.source);
-      if (placement.block.index > 0 || continues(placement)) {
-        markSplitFrom(clone);
+      if (placement.block.index > 0 || !opensBlock(placement)) {
+        markContainerSplitFrom(clone);
       }
       stackClones.set(stackIndex, clone);
       contentElement.appendChild(clone);
@@ -414,9 +407,9 @@ export const renderPage = (
         clone = cloneShallow(ancestor);
         if (
           span &&
-          (span.first < placement.block.index || continues(placement))
+          (span.first < placement.block.index || !opensBlock(placement))
         ) {
-          markSplitFrom(clone);
+          markContainerSplitFrom(clone);
           if (ancestor instanceof HTMLOListElement) {
             continueNumbering(ancestor, clone, dom.source);
           }
@@ -457,7 +450,7 @@ export const renderPage = (
     parent.appendChild(element);
     map.set(dom.source, element);
 
-    if (continues(placement)) {
+    if (!opensBlock(placement)) {
       // A continuation's own space: the inset of a trimmed first line.
       if (placement.marginTop !== 0) {
         element.style.setProperty('margin-top', `${placement.marginTop}px`);
@@ -469,8 +462,7 @@ export const renderPage = (
     // that add up), the margins are written out: the previous block's
     // bottom margins go, and the outermost top margin carries the space.
     const collapsed = previous
-      ? Math.max(block.marginTop, previous.block.marginBottom, 0) +
-        Math.min(block.marginTop, previous.block.marginBottom, 0)
+      ? collapseMargins(block.marginTop, previous.block.marginBottom)
       : block.marginTop;
     if (placement.marginTop === collapsed) {
       return;

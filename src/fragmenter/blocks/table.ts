@@ -1,5 +1,6 @@
 import {
   FIT_EPSILON_PX,
+  splitRowAt,
   unitCountOf,
   type BoundaryKind,
   type MeasuredBlock,
@@ -35,9 +36,7 @@ const cutAt = (
   block: MeasuredBlock,
   index: number,
 ): undefined | { row: SplitRow; cut: ReadonlyArray<number> } => {
-  const row = block.splitRows.find(
-    ({ unit, cuts }) => index > unit && index <= unit + cuts.length,
-  );
+  const row = splitRowAt(block, index);
   const cut = row?.cuts[index - row.unit - 1];
   return row && cut && { row, cut };
 };

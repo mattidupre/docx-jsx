@@ -24,6 +24,9 @@ describe('toVarDeclaration', () => {
   test('passing non-variable keys ending with a non-variable', () => {
     expect(toVarDeclaration(['red', 'white', 'blue'])).toEqual('red');
   });
+  test('passing a value that is not a pure variable chain', () => {
+    expect(toVarDeclaration('var(--one), serif')).toEqual('var(--one), serif');
+  });
   test('passing non-variable keys ending with a variable', () => {
     expect(toVarDeclaration(['red', 'white', '--three'])).toEqual('red');
   });
@@ -46,5 +49,11 @@ test('flattenCssVariables', () => {
   expect(flattenCssVariables('fn(--foo)')).toEqual(['fn(--foo)']);
   expect(flattenCssVariables('fn(var(--foo))')).toEqual(['fn(var(--foo))']);
   expect(flattenCssVariables('var(var(--foo))')).toEqual(['--foo']);
+  expect(flattenCssVariables('var(--foo), serif')).toEqual([
+    'var(--foo), serif',
+  ]);
+  expect(flattenCssVariables('var(--foo, calc(var(--bar) + 1px))')).toEqual([
+    'var(--foo, calc(var(--bar) + 1px))',
+  ]);
   expect(() => flattenCssVariables('var(var(--foo)')).toThrow();
 });

@@ -1,12 +1,6 @@
 import { createRequire } from 'node:module';
 import type { Browser, Page } from 'puppeteer-core';
-import {
-  type BinaryInput,
-  type PngPage,
-  readBinaryInput,
-  toPngPage,
-  withTimeout,
-} from './entities';
+import { type PngPage, toPngPage, withTimeout } from './entities';
 
 const require_ = createRequire(import.meta.url);
 
@@ -26,20 +20,11 @@ const CAPTURE_CSS = `
   }
 `;
 
-/**
- * `tiles` slices each rendered section into sheet-height strips, so the output
- * is page-like even though docx-preview does not reflow content across sheets.
- * `sections` returns the raw, variable-height sections instead.
- */
-export type DocxPagination = 'tiles' | 'sections';
-
 const DEFAULT_TIMEOUT = 60_000;
 
 export type DocxToPngPagesOptions = {
   readonly browser: Browser;
-  readonly deviceScaleFactor?: number;
   readonly timeout?: number;
-  readonly paginate?: DocxPagination;
 };
 
 type SheetBox = {
@@ -47,7 +32,6 @@ type SheetBox = {
   readonly y: number;
   readonly width: number;
   readonly height: number;
-  readonly sectionOverflow: boolean;
 };
 
 type DocxPreviewGlobal = {
@@ -126,7 +110,7 @@ const waitForTabStops = async (page: Page): Promise<void> => {
  * implement the AppleScript commands needed to drive it (see `probeWord`).
  */
 export const docxToPngPages = (
-  docx: BinaryInput,
+  docx: Uint8Array,
   options: DocxToPngPagesOptions,
 ): Promise<ReadonlyArray<PngPage>> =>
   withTimeout('docxToPngPages', options.timeout ?? DEFAULT_TIMEOUT, () =>
@@ -134,18 +118,12 @@ export const docxToPngPages = (
   );
 
 const renderDocxPages = async (
-  docx: BinaryInput,
-  {
-    browser,
-    deviceScaleFactor = 1,
-    timeout = DEFAULT_TIMEOUT,
-    paginate = 'tiles',
-  }: DocxToPngPagesOptions,
+  docx: Uint8Array,
+  { browser, timeout = DEFAULT_TIMEOUT }: DocxToPngPagesOptions,
 ): Promise<ReadonlyArray<PngPage>> => {
-  const bytes = await readBinaryInput(docx);
   const page = await browser.newPage();
   try {
-    await page.setViewport({ width: 1000, height: 1200, deviceScaleFactor });
+    await page.setViewport({ width: 1000, height: 1200, deviceScaleFactor: 1 });
     // Screenshots of a backgrounded tab can stall; the tab is only ever brought
     // forward, never left behind another one.
     await page.bringToFront();
@@ -192,7 +170,7 @@ const renderDocxPages = async (
         await document.fonts.ready;
         return document.querySelectorAll(sectionSelector).length;
       },
-      Array.from(bytes),
+      Array.from(docx),
       DOCX_MIME_TYPE,
       DOCX_CLASS_NAME,
       SECTION_SELECTOR,
@@ -204,57 +182,44 @@ const renderDocxPages = async (
     }
     await waitForTabStops(page);
 
-    const boxes = await page.evaluate(
-      (mode: string, sectionSelector: string) => {
-        const sections = [...document.querySelectorAll(sectionSelector)];
-        const sheets: Array<SheetBox> = [];
-        for (const section of sections) {
-          const rect = section.getBoundingClientRect();
-          const sheetHeight = Number.parseFloat(
-            getComputedStyle(section).minHeight,
-          );
-          const x = rect.left + window.scrollX;
-          const y = rect.top + window.scrollY;
-          if (
-            mode !== 'tiles' ||
-            !Number.isFinite(sheetHeight) ||
-            sheetHeight <= 0
-          ) {
-            sheets.push({
-              x,
-              y,
-              width: rect.width,
-              height: rect.height,
-              sectionOverflow: false,
-            });
-            continue;
-          }
-          const tiles = Math.max(1, Math.ceil(rect.height / sheetHeight));
-          for (let tile = 0; tile < tiles; tile += 1) {
-            // Every tile is a full sheet, including the last: a short final tile
-            // would make page size an artefact of how much content happened to
-            // be left over rather than a property of the page.
-            sheets.push({
-              x,
-              y: y + tile * sheetHeight,
-              width: rect.width,
-              height: sheetHeight,
-              sectionOverflow: tiles > 1,
-            });
-          }
-        }
-        // The last sheet can extend past the rendered content; grow the document
-        // so the clip region always exists and is painted white.
-        const bottom = sheets.reduce(
-          (max, sheet) => Math.max(max, sheet.y + sheet.height),
-          0,
+    // Each rendered section is sliced into sheet-height tiles, so the output is
+    // page-like even though docx-preview does not reflow content across sheets.
+    const boxes = await page.evaluate((sectionSelector: string) => {
+      const sections = [...document.querySelectorAll(sectionSelector)];
+      const sheets: Array<SheetBox> = [];
+      for (const section of sections) {
+        const rect = section.getBoundingClientRect();
+        const sheetHeight = Number.parseFloat(
+          getComputedStyle(section).minHeight,
         );
-        document.body.style.minHeight = `${Math.ceil(bottom)}px`;
-        return sheets;
-      },
-      paginate,
-      SECTION_SELECTOR,
-    );
+        const x = rect.left + window.scrollX;
+        const y = rect.top + window.scrollY;
+        if (!Number.isFinite(sheetHeight) || sheetHeight <= 0) {
+          sheets.push({ x, y, width: rect.width, height: rect.height });
+          continue;
+        }
+        const tiles = Math.max(1, Math.ceil(rect.height / sheetHeight));
+        for (let tile = 0; tile < tiles; tile += 1) {
+          // Every tile is a full sheet, including the last: a short final tile
+          // would make page size an artefact of how much content happened to
+          // be left over rather than a property of the page.
+          sheets.push({
+            x,
+            y: y + tile * sheetHeight,
+            width: rect.width,
+            height: sheetHeight,
+          });
+        }
+      }
+      // The last sheet can extend past the rendered content; grow the document
+      // so the clip region always exists and is painted white.
+      const bottom = sheets.reduce(
+        (max, sheet) => Math.max(max, sheet.y + sheet.height),
+        0,
+      );
+      document.body.style.minHeight = `${Math.ceil(bottom)}px`;
+      return sheets;
+    }, SECTION_SELECTOR);
 
     const degenerate = boxes.find(
       (box) => Math.round(box.width) < 1 || Math.round(box.height) < 1,

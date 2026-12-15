@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createMockHtml } from '../../fixtures/mockDocument';
+import { createMockHtml } from '../fixtures/mockDocument';
 import { mapHtml } from './mapHtml';
 
 type Context = {

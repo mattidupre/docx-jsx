@@ -57,8 +57,9 @@ const toNodes = (el: Exclude<InnerNode, undefined>): ReadonlyArray<Node> => {
 
 /**
  * Appends `el` to a page element, into the slot named `slotName` (the default
- * slot when there is none). Only an element can name a slot, so a stray text
- * node is wrapped in a `<span>` that does.
+ * slot when there is none). Only an element can name a slot, so any other
+ * node is wrapped in a `<span>` that does: a stray text node, and each header
+ * and footer, which `nodeToDom` gives as a fragment.
  */
 const appendToSlot = (
   pageElement: PageElement,
@@ -94,14 +95,14 @@ const mapNodes = (el: InnerNode, callback: (node: Node) => void): void => {
   }
 };
 
-const cloneNodes = (el: InnerNode, deep?: boolean): InnerNode => {
+const cloneNodes = (el: InnerNode): InnerNode => {
   if (el === undefined) {
     return undefined;
   }
   if (el instanceof Node) {
-    return el.cloneNode(deep);
+    return el.cloneNode(true);
   }
-  return toNodes(el).map((node) => node.cloneNode(deep));
+  return toNodes(el).map((node) => node.cloneNode(true));
 };
 
 const setClassName = (
@@ -159,11 +160,8 @@ export class PageTemplate {
   ): PageTemplateOptions {
     return {
       ...options,
-      header: cloneNodes(options.header, true),
-      // Shallow, so a template carries the content container but never the
-      // content of the page it was cloned from.
-      content: cloneNodes(options.content, false),
-      footer: cloneNodes(options.footer, true),
+      header: cloneNodes(options.header),
+      footer: cloneNodes(options.footer),
     };
   }
 

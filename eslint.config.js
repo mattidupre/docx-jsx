@@ -85,7 +85,7 @@ export default defineConfig([
       ],
       'import-x/external-module-folders': [path.join(ROOT_DIR, 'node_modules')],
       react: {
-        version: '18.2',
+        version: '19',
       },
     },
     rules: {

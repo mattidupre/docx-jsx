@@ -18,16 +18,18 @@ import {
   getFontFace,
   resolveLineBoxFont,
   type FontsConfig,
-  type FontFace,
   type UnitsSize,
 } from '../../entities';
 import { isFontStyleItalicish, isFontWeightBoldish } from '../../utils/font';
 import { type KeyedObject, objectValuesDefined } from '../../utils/object';
-import { toPt, toTwip } from './entities';
+import {
+  BORDER_WIDTH_EIGHTHS_PER_PT,
+  TWIP_PER_PT,
+  toPt,
+  toWholeTwip,
+} from './entities';
 
 import { toDocxColor } from './toDocxColor';
-
-// TODO: Create function to check that value is not --foo or var().
 
 const DOCX_TEXT_ALIGN = {
   left: AlignmentType.LEFT,
@@ -44,19 +46,8 @@ const DOCX_TEXT_ALIGN = {
  */
 const BORDER_WIDTH_PT_MIN = 0;
 const BORDER_WIDTH_PT_MAX = 12;
-const BORDER_WIDTH_EIGHTHS_PER_PT = 8;
 const BORDER_SPACE_PT_MIN = 0;
 const BORDER_SPACE_PT_MAX = 31;
-
-const ifTruthy = <TValue, TValueIn>(
-  valueIn: TValueIn,
-  value: TValue | { (value: TValueIn): TValue },
-) =>
-  (valueIn
-    ? typeof value === 'function'
-      ? (value as { (v: any): any })(valueIn)
-      : value
-    : undefined) as undefined | Exclude<TValue, false | 0 | '' | null>;
 
 /**
  * Strip undefined values, and collapse an object with nothing left in it to
@@ -89,9 +80,6 @@ const clampPt = (
 
   return value;
 };
-
-const parseFontFace = (fontFace: undefined | FontFace): undefined | string =>
-  fontFace?.src;
 
 /**
  * The font a run names and the bold and italic toggles that pick its style.
@@ -142,14 +130,12 @@ const parseRunFont = (
     };
   }
   return {
-    font: parseFontFace(
-      getFontFace(
-        { fonts, documentType: 'docx' },
-        { fontFamily, fontWeight, fontStyle },
-      ),
-    ),
-    bold: ifTruthy(fontWeight, fontWeight === 'bold'),
-    italics: ifTruthy(fontStyle, fontStyle === 'italic'),
+    font: getFontFace(
+      { fonts, documentType: 'docx' },
+      { fontFamily, fontWeight, fontStyle },
+    )?.src,
+    bold: fontWeight ? fontWeight === 'bold' : undefined,
+    italics: fontStyle ? fontStyle === 'italic' : undefined,
   };
 };
 
@@ -185,8 +171,6 @@ const parseBorderSpace = (padding: undefined | UnitsSize) =>
     ),
   );
 
-const TWIP_PER_PT = 20;
-
 /**
  * A resolved line box as `w:spacing`. Every paragraph is `lineRule="exact"`,
  * the one rule under which Word puts the baseline at the same place whatever
@@ -212,7 +196,7 @@ export const parseTextRunOptions = (
   fonts: FontsConfig,
   typographyOptions: undefined | TypographyOptions,
   inheritedTypography?: TypographyOptions,
-): undefined | IRunPropertiesOptions => {
+): IRunPropertiesOptions => {
   const {
     capHeight,
     fontSize,
@@ -235,7 +219,7 @@ export const parseTextRunOptions = (
     font,
     size:
       capHeight === undefined
-        ? ifTruthy(fontSize, parseFontSize(fontSize))
+        ? parseFontSize(fontSize)
         : toHalfPoints(
             capHeightToFontSize(
               capHeight,
@@ -250,18 +234,12 @@ export const parseTextRunOptions = (
             ),
           ),
     color: toDocxColor(color),
-    shading: ifTruthy(highlightColor, { fill: toDocxColor(highlightColor) }),
+    shading: highlightColor ? { fill: toDocxColor(highlightColor) } : undefined,
     bold,
     italics,
-    allCaps: ifTruthy(textTransform, textTransform === 'uppercase'),
-    underline: ifTruthy(
-      textDecoration,
-      textDecoration === 'underline' ? {} : undefined,
-    ),
-    strike: ifTruthy(
-      textDecoration,
-      textDecoration === 'line-through' ? true : undefined,
-    ),
+    allCaps: textTransform ? textTransform === 'uppercase' : undefined,
+    underline: textDecoration === 'underline' ? {} : undefined,
+    strike: textDecoration === 'line-through' ? true : undefined,
     superScript,
     subScript,
   } satisfies IRunPropertiesOptions);
@@ -270,7 +248,7 @@ export const parseTextRunOptions = (
 export const parseParagraphOptions = (
   fonts: FontsConfig,
   typographyOptions: undefined | TypographyOptions,
-): undefined | IParagraphPropertiesOptions => {
+): IParagraphPropertiesOptions => {
   const {
     textAlign,
     highlightColor,
@@ -286,27 +264,25 @@ export const parseParagraphOptions = (
 
   return objectValuesDefined({
     border: definedObject({
-      bottom: ifTruthy(borderBottomWidth, () =>
-        objectValuesDefined({
-          color: toDocxColor(borderBottomColor),
-          style: BorderStyle.SINGLE,
-          space: parseBorderSpace(paddingBottom),
-          size: parseBorderWidth(borderBottomWidth),
-        }),
-      ),
+      bottom: borderBottomWidth
+        ? objectValuesDefined({
+            color: toDocxColor(borderBottomColor),
+            style: BorderStyle.SINGLE,
+            space: parseBorderSpace(paddingBottom),
+            size: parseBorderWidth(borderBottomWidth),
+          })
+        : undefined,
     }),
     spacing: definedObject({
-      before: marginTop && Math.round(toTwip(marginTop)),
-      after: marginBottom && Math.round(toTwip(marginBottom)),
+      before: marginTop && toWholeTwip(marginTop),
+      after: marginBottom && toWholeTwip(marginBottom),
     }),
     indent: definedObject({
-      firstLine: textIndent && Math.round(toTwip(textIndent)),
-      left: marginLeft && Math.round(toTwip(marginLeft)),
-      right: marginRight && Math.round(toTwip(marginRight)),
+      firstLine: textIndent && toWholeTwip(textIndent),
+      left: marginLeft && toWholeTwip(marginLeft),
+      right: marginRight && toWholeTwip(marginRight),
     }),
     alignment: textAlign && DOCX_TEXT_ALIGN[textAlign],
-    shading: ifTruthy(highlightColor, {
-      fill: toDocxColor(highlightColor),
-    }),
+    shading: highlightColor ? { fill: toDocxColor(highlightColor) } : undefined,
   } satisfies IParagraphPropertiesOptions);
 };

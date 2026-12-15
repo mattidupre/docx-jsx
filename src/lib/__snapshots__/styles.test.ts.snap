@@ -35,13 +35,13 @@ exports[`createStyleArray 1`] = `
   [
     ":where(b, strong)",
     {
-      "fontWeight": "bold",
+      "--mock-variable-font-weight": "bold",
     },
   ],
   [
     ":where(em, i)",
     {
-      "fontStyle": "italic",
+      "--mock-variable-font-style": "italic",
     },
   ],
   [
@@ -181,7 +181,7 @@ exports[`createStyleArray 1`] = `
     },
   ],
   [
-    ":where(.mock-class-name-heading-1), :where(h1)",
+    ":where(h1)",
     {
       "--mock-variable-break-after": "avoid",
       "--mock-variable-break-inside": "avoid",
@@ -193,7 +193,25 @@ exports[`createStyleArray 1`] = `
     },
   ],
   [
-    ":where(.mock-class-name-hyperlink), :where(a[href])",
+    ":where(a[href])",
+    {
+      "--mock-variable-color": "#ff00ff",
+    },
+  ],
+  [
+    ":where(.mock-class-name-heading-1)",
+    {
+      "--mock-variable-break-after": "avoid",
+      "--mock-variable-break-inside": "avoid",
+      "--mock-variable-color": "#ff00ff",
+      "--mock-variable-font-family": "Merriweather",
+      "--mock-variable-font-size": "32px",
+      "--mock-variable-font-style": "italic",
+      "--mock-variable-font-weight": "bold",
+    },
+  ],
+  [
+    ":where(.mock-class-name-hyperlink)",
     {
       "--mock-variable-color": "#ff00ff",
     },
@@ -259,10 +277,10 @@ exports[`createStyleString 1`] = `
   white-space: var(--mock-variable-white-space, unset);
 }
 :where(b, strong) {
-  font-weight: bold;
+  --mock-variable-font-weight: bold;
 }
 :where(em, i) {
-  font-style: italic;
+  --mock-variable-font-style: italic;
 }
 :where(u) {
   text-decoration: underline;
@@ -352,7 +370,7 @@ exports[`createStyleString 1`] = `
 :where(code) {
   --mock-variable-font-family: monospace;
 }
-:where(.mock-class-name-heading-1), :where(h1) {
+:where(h1) {
   --mock-variable-break-inside: avoid;
   --mock-variable-break-after: avoid;
   --mock-variable-font-weight: bold;
@@ -361,7 +379,19 @@ exports[`createStyleString 1`] = `
   --mock-variable-font-family: Merriweather;
   --mock-variable-color: #ff00ff;
 }
-:where(.mock-class-name-hyperlink), :where(a[href]) {
+:where(a[href]) {
+  --mock-variable-color: #ff00ff;
+}
+:where(.mock-class-name-heading-1) {
+  --mock-variable-break-inside: avoid;
+  --mock-variable-break-after: avoid;
+  --mock-variable-font-weight: bold;
+  --mock-variable-font-style: italic;
+  --mock-variable-font-size: 32px;
+  --mock-variable-font-family: Merriweather;
+  --mock-variable-color: #ff00ff;
+}
+:where(.mock-class-name-hyperlink) {
   --mock-variable-color: #ff00ff;
 }
 :where(.mock-class-name-mock-paragraph-variant) {

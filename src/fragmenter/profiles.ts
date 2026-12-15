@@ -1,6 +1,5 @@
 import {
   type FragmentationOption,
-  type FragmentationProfileName,
   fragmentationBaseName,
   resolveFragmentationRules,
 } from '../entities';
@@ -20,15 +19,6 @@ const createSplitters = (): Record<BlockKind, Splitter> => ({
   list: listSplitter,
   table: tableSplitter,
   atomic: atomicSplitter,
-});
-
-/** A new built-in profile, for one render. */
-export const createFragmentationProfile = (
-  name: FragmentationProfileName,
-): FragmentationProfile => ({
-  name,
-  ...resolveFragmentationRules(name),
-  splitters: createSplitters(),
 });
 
 /**

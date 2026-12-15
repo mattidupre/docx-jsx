@@ -18,9 +18,9 @@ import {
   INTRINSIC_TYPOGRAPHY_OPTIONS,
   assignTypographyOptions,
 } from '../entities';
-import { mapHtml, type MapElement } from '../utils/mapHtml/mapHtml';
 import { getValueOf } from '../utils/object';
 import { isValueInArray } from '../utils/array';
+import { mapHtml, type MapElement } from './mapHtml';
 
 const CONTENT_ELEMENT_TYPES = [
   'repeater',
@@ -161,7 +161,8 @@ const extendHtmlContext = (
 export type HtmlTextNode = {
   type: 'text';
   value: string;
-  data: Omit<MapData, 'element'>;
+  /** The data of the element around the text. */
+  data: MapData;
 };
 
 export type HtmlElementNode = {
@@ -235,7 +236,7 @@ export const mapHtmlToDocument = <TContent>(
             'Repeater items cannot contain Stack sections. Repeat content inside a Stack instead.',
           );
         }
-        if (!isChildOfElementType(parentElementTypes, 'document')) {
+        if (parentElementTypes.at(-1) !== 'document') {
           throw new TypeError('Stack must be a child of document.');
         }
 
@@ -251,11 +252,7 @@ export const mapHtmlToDocument = <TContent>(
 
       if (
         isElementOfType(elementData, 'htmltag') &&
-        !isChildOfElementType(parentElementTypes, [
-          'header',
-          'content',
-          'footer',
-        ])
+        !isChildOfElementType(parentElementTypes, CONTENT_ROOT_TYPES)
       ) {
         return childContext;
       }
@@ -275,6 +272,7 @@ export const mapHtmlToDocument = <TContent>(
             getValueOf(INTRINSIC_TYPOGRAPHY_OPTIONS, tagName),
             elementData.contentOptions,
           ),
+          variant: elementData.variant,
           ...(isValueInArray(tagName, PARAGRAPH_TAG_NAMES) && {
             isInsideParagraph: true,
           }),
@@ -411,7 +409,7 @@ export const mapHtmlToDocument = <TContent>(
           });
         }
 
-        assignElementsContext(elementsContext, elementData.elementOptions, {
+        assignElementsContext(elementsContext, {
           contentOptions: assignTypographyOptions(
             {},
             getValueOf(INTRINSIC_TYPOGRAPHY_OPTIONS, tagName),
@@ -436,7 +434,7 @@ export const mapHtmlToDocument = <TContent>(
             !isChildOfElementType(parentElementTypes, 'header') &&
             !isChildOfElementType(parentElementTypes, 'footer')
           ) {
-            throw new TypeError('Counter must be a child of header of footer.');
+            throw new TypeError('Counter must be a child of header or footer.');
           }
         }
 
@@ -599,7 +597,6 @@ export const mapHtmlToDocument = <TContent>(
   }) as ReadonlyArray<DocumentElement<TContent>>;
 
   if (documents.length > 1) {
-    console.debug(documents);
     throw new Error('Expected no more than one document.');
   }
 

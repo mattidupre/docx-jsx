@@ -9,7 +9,7 @@ import { DocumentProvider, Image, Stack } from '../../reactComponents';
 import { reactToHtml } from '../../lib/reactToHtml';
 import { closeTestBrowser, launchTestBrowser } from '../../fixtures/browser';
 import { MOCK_IMAGE_FILE_NAME } from '../../fixtures/mockImage';
-import { isErrorObject } from '../../utils/error';
+import { isErrorObject, stringifyErrorObject } from '../../utils/error';
 import { pdfToPngPages } from '../../visual/pdfToPngPages';
 import { htmlToPdf } from './htmlToPdf';
 
@@ -58,7 +58,9 @@ function TextOnlyDocument() {
 
 const expectPdfBytes = (result: unknown): Uint8Array => {
   if (isErrorObject(result)) {
-    throw new Error(`Expected a PDF, received an error: ${String(result)}`);
+    throw new Error(
+      `Expected a PDF, received an error: ${stringifyErrorObject(result)}`,
+    );
   }
   if (!(result instanceof Uint8Array)) {
     throw new TypeError('Expected a PDF, received a non-binary result.');

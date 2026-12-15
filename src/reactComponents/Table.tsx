@@ -12,12 +12,10 @@ import {
   type TableAlign,
   type TableBordersConfig,
   type TableVerticalAlign,
-  type TypographyOptions,
   type UnitsSize,
-  type VariantName,
 } from '../entities';
 import { InternalElement } from './InternalElement';
-import type { ExtendableProps } from './entities';
+import { ALIGN_MARGINS, type PresentationProps } from './entities';
 import {
   useRepeatingRows,
   RepeatingRowsContext,
@@ -37,24 +35,22 @@ export type TableBorders = {
   style?: TableBordersConfig['style'];
 };
 
-export type TableProps = ExtendableProps &
-  TypographyOptions & {
-    /**
-     * One entry per column: absolute lengths, or unitless weights that share
-     * the table width between the columns. Given, the columns are laid out
-     * exactly as asked in both targets; left out, they size themselves to
-     * their content in both.
-     */
-    columnWidths?: ReadonlyArray<UnitsSize> | ReadonlyArray<number>;
-    width?: TableWidth;
-    borders?: boolean | TableBorders;
-    cellPadding?: UnitsSize;
-    /** Where the table sits when it is narrower than the text. */
-    align?: TableAlign;
-    repeatHeader?: boolean;
-    variant?: VariantName;
-    children?: ReactNode;
-  };
+export type TableProps = PresentationProps & {
+  /**
+   * One entry per column: absolute lengths, or unitless weights that share
+   * the table width between the columns. Given, the columns are laid out
+   * exactly as asked in both targets; left out, they size themselves to
+   * their content in both.
+   */
+  columnWidths?: ReadonlyArray<UnitsSize> | ReadonlyArray<number>;
+  width?: TableWidth;
+  borders?: boolean | TableBorders;
+  cellPadding?: UnitsSize;
+  /** Where the table sits when it is narrower than the text. */
+  align?: TableAlign;
+  repeatHeader?: boolean;
+  children?: ReactNode;
+};
 
 export const DEFAULT_TABLE_BORDERS = {
   color: '#000000',
@@ -67,27 +63,6 @@ export const DEFAULT_TABLE_OPTIONS = {
   cellPadding: '4px',
   repeatHeader: true,
 } as const satisfies Partial<TableProps>;
-
-/**
- * The CSS `margin` pair that puts a table narrower than the text on one side of
- * it. Word aligns a table through `w:jc` on the table itself, which is the same
- * idea written the other way round.
- */
-const ALIGN_MARGINS = {
-  left: { marginLeft: 0, marginRight: 'auto' },
-  center: { marginLeft: 'auto', marginRight: 'auto' },
-  right: { marginLeft: 'auto', marginRight: 0 },
-} as const satisfies Record<TableAlign, Record<string, string | number>>;
-
-/**
- * CSS names the middle of a cell `middle`, OOXML names it `center`, and both
- * targets have to be told the same thing.
- */
-const VERTICAL_ALIGN_CSS = {
-  top: 'top',
-  middle: 'middle',
-  bottom: 'bottom',
-} as const satisfies Record<TableVerticalAlign, string>;
 
 const toBordersConfig = (
   borders: undefined | boolean | TableBorders,
@@ -279,15 +254,13 @@ export function Table({
   );
 }
 
-export type TableRowProps = ExtendableProps &
-  TypographyOptions & {
-    /** Renders `<th>` cells, and repeats the row in Word. */
-    header?: boolean;
-    keepTogether?: boolean;
-    height?: UnitsSize;
-    variant?: VariantName;
-    children?: ReactNode;
-  };
+export type TableRowProps = PresentationProps & {
+  /** Renders `<th>` cells, and repeats the row in Word. */
+  header?: boolean;
+  keepTogether?: boolean;
+  height?: UnitsSize;
+  children?: ReactNode;
+};
 
 /**
  * One row of a {@link Table}.
@@ -358,11 +331,15 @@ export function TableRow({
  * Tells every cell which columns it covers, by walking the row and adding up
  * the spans before it. Anything that is not a {@link TableCell} written
  * directly into the row counts as one column, the same assumption an HTML
- * parser makes when it lays a row out.
+ * parser makes when it lays a row out. An empty child (`null`, `undefined`
+ * or a boolean, which React hands over as `null`) counts as none.
  */
 const positionCells = (children: ReactNode): ReactNode => {
   let columnStart = 0;
   return Children.map(children, (child) => {
+    if (child === null) {
+      return null;
+    }
     const columnSpan = columnSpanOf(child);
     const value = { columnStart, columnSpan };
     columnStart += columnSpan;
@@ -374,17 +351,15 @@ const positionCells = (children: ReactNode): ReactNode => {
   });
 };
 
-export type TableCellProps = ExtendableProps &
-  TypographyOptions & {
-    colSpan?: number;
-    rowSpan?: number;
-    align?: TableAlign;
-    verticalAlign?: TableVerticalAlign;
-    background?: Color;
-    width?: TableWidth;
-    variant?: VariantName;
-    children?: ReactNode;
-  };
+export type TableCellProps = PresentationProps & {
+  colSpan?: number;
+  rowSpan?: number;
+  align?: TableAlign;
+  verticalAlign?: TableVerticalAlign;
+  background?: Color;
+  width?: TableWidth;
+  children?: ReactNode;
+};
 
 /**
  * One cell of a {@link TableRow}. Bare text in a cell is content, so it does
@@ -452,9 +427,7 @@ export function TableCell({
         // On the cell as well as on the row, for a browser's own fragmentation,
         // which looks for it on the box it is breaking inside.
         ...(keepTogether && { breakInside: 'avoid' }),
-        ...(verticalAlign && {
-          verticalAlign: VERTICAL_ALIGN_CSS[verticalAlign],
-        }),
+        ...(verticalAlign && { verticalAlign }),
         ...(background && { backgroundColor: background }),
         // A cell's own width wins over the share of the grid it would take.
         ...(width === undefined

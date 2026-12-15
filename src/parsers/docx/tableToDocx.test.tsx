@@ -346,6 +346,8 @@ describe('TableCell', () => {
     expect(values(firstRow, 'w:vMerge')).toEqual(['restart']);
     // `docx` writes the continuation cell of the row below from `rowSpan`.
     expect(values(secondRow, 'w:vMerge')).toEqual(['continue']);
+    // The cells below start after the columns the spanning cell occupies.
+    expect(widths(secondRow, 'w:tcW')).toEqual(['1440', '1440']);
     expect(cells(secondRow)).toHaveLength(3);
     expect(textOf(secondRow)).toBe('LeftRight');
   });

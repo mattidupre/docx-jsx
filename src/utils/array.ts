@@ -1,9 +1,8 @@
-import type { ArrayValues, Simplify, UnionToIntersection } from 'type-fest';
-import {
-  type MergedObjectKeys,
-  type KeyedObject,
-  type MergedObjectValues,
-  assignDefined,
+import type { Simplify } from 'type-fest';
+import type {
+  MergedObjectKeys,
+  KeyedObject,
+  MergedObjectValues,
 } from './object';
 
 // TODO: ToDefinedArray<undefined | Array<string>> produces Array<undefined>
@@ -25,19 +24,6 @@ export const toDefinedArray = <T>(value: T): ToDefinedArray<T> => {
   return [value] as unknown as ToDefinedArray<T>;
 };
 
-/**
- * Like Array.join, but completely flattens and filters lengthy strings first.
- */
-export const joinArrayStrings = (array: any, separator: string) =>
-  [array]
-    .flat(Infinity)
-    .filter(
-      (value) =>
-        typeof value === 'number' ||
-        (typeof value === 'string' && value.length),
-    )
-    .join(separator);
-
 export type ArrayObjectValues<T extends ReadonlyArray<any>> =
   T extends ReadonlyArray<infer I>
     ? I extends KeyedObject
@@ -50,39 +36,6 @@ export type ArrayObjectKeys<TArray extends ReadonlyArray<any>> =
 
 export type ArrayObjectMerged<T extends ReadonlyArray<any>> =
   MergedObjectValues<ArrayObjectValues<T>>;
-
-export type PickFromArray<
-  TArray extends ReadonlyArray<any>,
-  TKeys extends ArrayObjectKeys<TArray>,
-> = Simplify<
-  Array<{
-    [K in TKeys]: UnionToIntersection<NonNullable<ArrayValues<TArray>>>[K];
-  }>
->;
-
-export const pickFromArray = <
-  TArray extends ReadonlyArray<any>,
-  TKeys extends ArrayObjectKeys<TArray>,
->(
-  arr: TArray,
-  keys: TKeys | ReadonlyArray<TKeys>,
-): PickFromArray<TArray, TKeys> => {
-  type TValue = ArrayObjectMerged<TArray>;
-  const keysArray = toDefinedArray(keys);
-  return arr.map((value) =>
-    keysArray.reduce(
-      (target: TValue, key) => {
-        if (value === undefined) {
-          return target;
-        }
-        return assignDefined(target, {
-          [key as keyof TValue]: value[key as keyof TValue],
-        } as TValue);
-      },
-      Object.fromEntries(keysArray.map((k) => [k, undefined])) as TValue,
-    ),
-  );
-};
 
 export type PluckFromArray<
   TArray extends ReadonlyArray<any>,
@@ -111,16 +64,6 @@ export const isValueInArray = <TValue>(
 ): value is TValue => {
   return array.includes(value);
 };
-
-export const isAllValuesInArray = (
-  array: ReadonlyArray<any>,
-  ...values: ReadonlyArray<any>
-) => values.every((value) => array.includes(value));
-
-export const isAnyValuesInArray = (
-  array: ReadonlyArray<any>,
-  ...values: ReadonlyArray<any>
-) => values.some((value) => array.includes(value));
 
 export const indexesOf = (array: ReadonlyArray<any>, value: any) => {
   const indexes = [];

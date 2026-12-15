@@ -3,7 +3,7 @@ import type { UnitsSize } from '../entities';
 import { InternalElement } from './InternalElement';
 
 const GridContext = createContext<
-  undefined | Pick<GridProps, 'columnGap' | 'columnCount' | 'pageBreakAvoid'>
+  undefined | Pick<GridProps, 'columnGap' | 'columnCount'>
 >(undefined);
 
 export type GridProps = {
@@ -47,8 +47,8 @@ export function Grid({
   return (
     <GridContext.Provider
       value={useMemo(
-        () => ({ columnGap, columnCount, pageBreakAvoid }),
-        [columnCount, columnGap, pageBreakAvoid],
+        () => ({ columnGap, columnCount }),
+        [columnCount, columnGap],
       )}
     >
       <InternalElement
@@ -64,7 +64,6 @@ export function Grid({
           overflow: 'auto',
           ...(pageBreakAvoid && {
             pageBreakInside: 'avoid',
-            position: 'relative',
           }),
         }}
         typography={{

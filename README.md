@@ -24,14 +24,20 @@ Two ideas hold it together:
 ## Install
 
 ```sh
-pnpm add matti-docs
+pnpm add matti-docs@npm:@mattidupre/matti-docs
 ```
+
+The package is published privately to GitHub Packages, so the install needs a
+token with `read:packages` for `npm.pkg.github.com` (for example in
+`~/.npmrc`). The alias keeps the imports `matti-docs/...`.
 
 Node 22.12 or newer (`engines.node`). The floor is the one `puppeteer-core` 25
 imposes. Development runs on Node 26, and `.nvmrc` pins that major.
 
-Peer dependencies (all declared optional, so a consumer that only renders DOCX
-on a server does not have to install the DOM half):
+Peer dependencies (all declared optional). `react` and `react-dom` are
+necessary for every renderer and for `matti-docs/reactComponents`; only
+`matti-docs/previewElement`, `matti-docs/utils` and `matti-docs/panda-preset`
+run without them:
 
 | Package | Range |
 | --- | --- |
@@ -39,6 +45,7 @@ on a server does not have to install the DOM half):
 | `react-dom` | `19.x` |
 | `@types/react` | `19.x` |
 | `@types/react-dom` | `19.x` |
+| `@pandacss/dev` | `2.0.0-beta.18` (`matti-docs/panda-preset` only) |
 
 Entry points are subpath exports, one per module:
 
@@ -143,8 +150,8 @@ const pdf = await reactToPdf(Document, {
   closeBrowser,     // close it when finished; defaults to false
   fonts,
   publicDirectory,  // served to the page by a request interceptor
-  pageStyleSheets,  // CSS added to the page itself: this is where @font-face goes
-  styleSheets,      // CSS added to the paginated document
+  pageStyleSheets,  // CSS added to the page itself, unscoped
+  styleSheets,      // CSS scoped to the paginated document
 });
 
 // A standalone HTML file that paginates itself in the browser -> string
@@ -169,9 +176,10 @@ const script = reactToScript(Document, { targetQuery: '#rendered', pageClassName
 `reactToPdf` resolves to `{ error: unknown }` instead of throwing. Narrow it with
 `isErrorObject` from `matti-docs/utils` before treating the result as bytes.
 
-`pageStyleSheets` and `styleSheets` are not interchangeable: `@font-face` is
-ignored inside a shadow root, so font declarations belong in `pageStyleSheets`
-while rules that style document content belong in `styleSheets`.
+`pageStyleSheets` and `styleSheets` are not interchangeable: `styleSheets` are
+scoped to the pages, as in every browser target, and may hold `@font-face`
+(it is registered on the document, outside the scope), while `pageStyleSheets`
+are added to the PDF page unscoped.
 
 ### Word templates and populated documents
 
@@ -298,7 +306,8 @@ import { Preview, usePreview } from 'matti-docs/reactComponents';
 newer render replaces it or the preview unmounts.
 
 Without React, `<matti-docs-preview>` does the same for markup rendered
-elsewhere (`reactToHtml(Document, 'pdf')` on a server, or in a federated remote):
+elsewhere (on a server, or in a federated remote). It takes the `pdf` markup of
+the library's own server render, which no public entry returns now:
 
 ```ts
 definePreviewElement();
@@ -364,13 +373,13 @@ sense in one target (an "on the web" call to action, a print-only note).
 
 | Component | Purpose | HTML / DOM / PDF | DOCX | Notes and limits |
 | --- | --- | --- | --- | --- |
-| `DocumentProvider` | Document root: page size, variants, prefixes, fonts, default typography, fragmentation | Wrapper element carrying the encoded document config; injects the variant stylesheet when `injectEnvironmentCss` | `Document` with generated `styles` and `numbering` | Defaults to 8.5in × 11in. Nesting a provider with different variants or prefixes throws. `fragmentation` picks the pagination conventions of the DOM and PDF targets: `word` (the default: widow/orphan control, space-before dropped at the top of a continued page, repeated table headers) or `css` (css-break-3), or rules over either. |
+| `DocumentProvider` | Document root: page size, variants, prefixes, fonts, default typography, fragmentation | Wrapper element carrying the encoded document config; injects the variant stylesheet when `injectEnvironmentCss` | `Document` with generated `styles` and `numbering` | Defaults to 8.5in × 11in. A `DocumentProvider` inside a `ContentProvider` takes that provider's variants and prefixes (the outer values win) and throws only when its variants add a variant, or a property of a variant, that the outer provider does not have; nested `ContentProvider`s with different variants or prefixes throw. `fragmentation` picks the pagination conventions of the DOM and PDF targets: `word` (the default: widow/orphan control, space-before dropped at the top of a continued page, repeated table headers) or `css` (css-break-3), or rules over either. |
 | `ContentProvider` | Variants and prefixes without a document | Adopted stylesheet when `injectEnvironmentCss` and `documentType === 'web'` | Context only; contributes no content | Use to style library components outside a document (Storybook, a web page). |
 | `Stack` | A page section: margins, columns, running header and footer | One `PageTemplate` per layout; the Fragmenter measures each stack at the width of the page it starts on, and what is left of it again on a later page of another width (a split block carries on from the same place in its text), and fills pages from the measurements | One `ISectionOptions` per stack (page size, margins, `column`, first/default headers and footers) | `continuous` starts the section on the current page. A page belongs to the stack whose content starts it, and gets that stack's `first` layout only when it also starts the stack. A multi-column stack emits a second, empty continuous section so the columns do not fill the page. `columns={{ columnCount, columnGap, fill: 'masonry' }}` packs the direct children (units) into the shortest column instead of flowing; see `MasonryGroup`. |
 | `Typography` | A styled tag plus an optional variant | The tag from `as`, with typography written as CSS custom properties and the variant class | Run properties, or paragraph properties when the tag is a paragraph tag | `as` defaults to `span`. |
 | `Repeater` | Loop items with Word repetition | Renders the supplied items; rows mode emits real table rows | Native repeating-section and repeating-item content controls | Opt in only for Word parity. Blocks or rows, nested controls, stable keys; empty arrays use `emptyItem` or omit the control. No React synchronization from Word edits. |
 | `Break` | Force a page or column break | `break-after: page`; inside a multi-column stack, `break-after: column` | `PageBreak`, or `ColumnBreak` inside a multi-column stack; wrapped in a paragraph when not already inside one | A break that ends the document is followed by a blank page, as in Word. |
-| `BreakAvoid` | Keep a subtree together | `break-inside: avoid` (and `break-after: avoid` with `after`) | `keepLines` on paragraph children, `keepNext` on all but the last; a `Table` keeps itself together with `cantSplit` on its rows | `breakInside` accumulates down the element context, so a nested table inherits it. A kept block taller than a page is split anyway where it can be, and overflows where it cannot (a fixed-height block). |
+| `BreakAvoid` | Keep a subtree together | `break-inside: avoid` (and `break-after: avoid` with `after`) | `keepLines` on paragraph children, `keepNext` on all but the last (and on the last with `after`); a `Table` keeps itself together with `cantSplit` on its rows | `breakInside` accumulates down the element context, so a nested table inherits it. A kept block taller than a page is split anyway where it can be, and overflows where it cannot (a fixed-height block). |
 | `MasonryGroup` | One movable unit of masonry columns | A `div`; the Fragmenter packs each unit whole into the column whose content ends highest, looks up to 8 units ahead for one that fits when the next fits nowhere, splits only a unit taller than a column (as flow does), keeps a unit that keeps with the next (a heading, `keepWithNext`) in the same column, and balances the last page. The DOM order is the packed order | The units in the packed order of a layout run in `browser`, with `w:br w:type="column"` and `w:br w:type="page"` where the layout ended a column or a page between units; a split unit flows on by itself, and the section is not balanced again | Must be a direct child of a `Stack`; every other direct child of a masonry stack is a unit of its own, except a `Break` or a bare `<br>`. Reading order is the packed order in every target. A `Break` between units starts the next column right of every column with content (a page break, in a one-column stack, starts the next page), and one inside a unit carries the rest of the unit there; nothing after a `Break` is packed ahead of what comes before it. A one-column masonry stack places its units in order, apart from the lookahead. `reactToDocx` throws for a masonry document without a `browser`. |
 | `PageNumber` | The current page number | An empty `<span>` filled in per page while the page template is built | `TextRun` with the `PAGE` field | Warns when rendered with `documentType: 'web'`, which has no pages. |
 | `PageCount` | The total page count | Same | `TextRun` with the `NUMPAGES` field | Same. docx-preview does not evaluate Word fields, so the visual pipeline sees these as blank. |
@@ -381,8 +390,8 @@ sense in one target (an "on the web" call to action, a print-only note).
 | `Image` | A raster image | `<img src alt>` sized with CSS; the omitted axis is `auto`; `align` makes it a block with auto margins | `ImageRun` sized in pixels at 96 DPI, inside a `Paragraph` whose alignment matches `align` | At least one of `width`/`height` is required. `src` is a `data:` URL, or a path resolved against `publicDirectory` (served to Chrome for PDF, read with `node:fs` for DOCX). The omitted axis comes from the intrinsic size in the file header. |
 | `Divider` | A horizontal rule | A zero-height `<div>` with `border-top` and margins | An empty `Paragraph` with a single bottom border, `spacing.before`/`after` in twips, and its line pinned to the rule thickness | Not `<hr>`: its user-agent thickness, colour and margins differ from Word's. `width` is a percentage of the content width — a CSS `width` in the browser, a right indent in Word. |
 | `Spacer` | Vertical space | An empty `<div>` with an explicit `height` and no margins | An empty `Paragraph` with exact line spacing equal to `height` and zero before/after | Exact line spacing is the only paragraph height Word does not adjust for the font. |
-| `List` / `ListItem` | A numbered or bulleted list | `<ol>`/`<ul>` with `list-style-type`, the `start` attribute and the `<ol>` `type` attribute; `<li>` items | A declared abstract numbering (nine levels, the requested format, indent and start) plus a `w:numPr` on every item paragraph | Lists that draw the same markers share a definition but never an instance, so numbering never continues across lists. A `variant` on a `ListItem` keeps its paragraph style; without one Word applies its own `ListParagraph`. Nesting a `List` inside a `ListItem` increases the level. |
-| `Link` / `Bookmark` | Hyperlinks and destinations | `<a href>` (an internal target as `#id`) and `<a id>` | `ExternalHyperlink` with a relationship, or `InternalHyperlink` anchored on a bookmark; `Bookmark` becomes a `w:bookmarkStart`/`w:bookmarkEnd` pair | `Link` takes exactly one of `href`, `to` (`#id`) and `bookmark` (`id`). Bookmark names are escaped to OOXML tokens and truncated to 40 characters. Word applies its built-in `Hyperlink` character style, which the `hyperlink` variant mirrors in CSS via `a[href]`. |
+| `List` / `ListItem` | A numbered or bulleted list | `<ol>`/`<ul>` with `list-style-type`, the `start` attribute and the `<ol>` `type` attribute; `<li>` items | A declared abstract numbering (nine levels, the requested format, indent and start) plus a `w:numPr` on every item paragraph | Lists that draw the same markers share a definition but never an instance, so numbering never continues across lists. A `variant` on a `ListItem` keeps its paragraph style; without one Word applies its own `ListParagraph`. Nesting a `List` inside a `List`, as a sibling of its `ListItem`s, increases the level. |
+| `Link` / `Bookmark` | Hyperlinks and destinations | `<a href>` (an internal target as `#id`) and `<a id>` | `ExternalHyperlink` with a relationship, or `InternalHyperlink` anchored on a bookmark; `Bookmark` becomes a `w:bookmarkStart`/`w:bookmarkEnd` pair | `Link` takes exactly one of `href`, `to` (`#id`) and `bookmark` (`id`). Bookmark names are escaped to OOXML tokens; a name longer than the 40 characters Word keeps is cut to 31 and ends in a hash of the id, so it stays unique. Word applies its built-in `Hyperlink` character style, which the `hyperlink` variant mirrors in CSS via `a[href]`. |
 | `Raw` | Escape hatch for raw markup | The tag named by `as`, with the remaining props passed through as attributes and the subtree written as authored | Text mapped through the standard tag handling: paragraph tags become paragraphs, `b`/`em`/`u`/`s`/`sup`/`sub` become run properties, `a` becomes a hyperlink, loose text is gathered into a paragraph | Layout written as raw CSS (float, flex, grid, positioning) reaches only the browser targets. |
 | `Svg` | Inline SVG | The SVG markup as written, in the SVG namespace | An `ImageRun` built from a PNG supplied in `svgImages`, keyed by the `<svg>` `id` | Without a matching entry the element renders as nothing and the DOCX target warns once, naming the `id`. Word's picture parts hold bitmaps only. |
 | `IfEnvironment` | Target-conditional rendering | Evaluated during render; nothing is emitted for a non-matching environment | Same | Matches on `documentType` and `isPreview`; `not` inverts. |
@@ -427,7 +436,9 @@ gathered into one. `rowSpan` reaches Word as `w:vMerge` — `docx` writes the
 continuation cells of the rows below — so it means the same thing in all three
 targets. `TableRow` and `TableCell` must be rendered inside their parents, and a
 bare `<table>`, `<tr>`, `<td>` or `<th>` written as markup is refused rather
-than flattened into loose text in the DOCX.
+than flattened into loose text in the DOCX. Inside `Raw` the same tags are not
+validated: they contribute their text, as any raw tag Word has no equivalent
+for does.
 
 ## The typography model
 
@@ -491,7 +502,7 @@ targets set it on the content root and the DOCX writes it as `w:docDefaults`.
 ```
 
 - In CSS a variant becomes a rule setting custom properties on
-  `.matti-docs-variant-heading1`, plus — for the intrinsic variant names
+  `.matti-docs-variant-heading-1`, plus — for the intrinsic variant names
   `title`, `heading1`..`heading6`, `strong`, `listParagraph`, `hyperlink` — the
   matching bare tag, wrapped in `:where()` so an explicit variant still wins.
 - In DOCX a variant becomes a paragraph style linked to a character style (the
@@ -512,7 +523,7 @@ or a partial object:
 | Key | Default | Produces |
 | --- | --- | --- |
 | `elementClassName` | `matti-docs-element` | `matti-docs-element-grid-item` — one class per element type, styled by nothing in the library, for consumer CSS to hook onto |
-| `variantClassName` | `matti-docs-variant` | `matti-docs-variant-heading1` |
+| `variantClassName` | `matti-docs-variant` | `matti-docs-variant-heading-1` |
 | `cssVariable` | `matti-docs` | `--matti-docs-font-size` |
 
 Class order on an element is author → element → variant.
@@ -642,7 +653,8 @@ path: write `pnpm exec vitest run src/lib/styles.test.ts -u`, never
 
 Every renderer produces 96 DPI pages, so a default page is 816 × 1056 px in all
 three. Fixtures live in `src/fixtures/visualDocuments/` (typography, grid, split,
-columns, breaks, lists, links, svg, media, navigation) and each is asserted four
+columns, breaks, lists, links, svg, media, navigation, table, masonry, trim,
+embedded-fonts) and each is asserted four
 ways: page images against the committed baseline, page size, HTML page count
 against PDF page count, and a **DOCX-vs-PDF drift** metric — the mean/max
 mismatch ratio over the pages both targets produced, asserted only as an upper

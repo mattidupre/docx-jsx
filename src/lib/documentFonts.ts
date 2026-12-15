@@ -8,7 +8,7 @@ import {
   getFontFaceFile,
   isElementOfType,
 } from '../entities';
-import { mapHtml } from '../utils/mapHtml/mapHtml';
+import { mapHtml } from './mapHtml';
 import { readPublicFile } from './publicFiles';
 
 /**

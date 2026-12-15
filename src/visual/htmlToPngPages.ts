@@ -1,12 +1,6 @@
 import type { Browser } from 'puppeteer-core';
 import { stringifyErrorObject } from '../utils/error';
-import {
-  type HtmlInput,
-  type PngPage,
-  readHtmlInput,
-  toPngPage,
-  withTimeout,
-} from './entities';
+import { type PngPage, toPngPage, withTimeout } from './entities';
 
 /**
  * Strip the preview chrome `reactToHtmlDocument` adds so HTML pages are
@@ -28,11 +22,11 @@ const SETTLE_INTERVAL_MS = 200;
 
 const DEFAULT_TIMEOUT = 60_000;
 
+/** The page elements inside the destination container. */
+const PAGE_SELECTOR = '#rendered .page';
+
 export type HtmlToPngPagesOptions = {
   readonly browser: Browser;
-  readonly containerSelector?: string;
-  readonly selector?: string;
-  readonly deviceScaleFactor?: number;
   readonly timeout?: number;
 };
 
@@ -52,7 +46,7 @@ export type HtmlToPngPagesOptions = {
  * requestAnimationFrame work and has been observed to crash the renderer.
  */
 export const htmlToPngPages = (
-  html: HtmlInput,
+  html: string,
   options: HtmlToPngPagesOptions,
 ): Promise<ReadonlyArray<PngPage>> =>
   // The settle loop has its own deadline; this outer one also covers the
@@ -62,17 +56,9 @@ export const htmlToPngPages = (
   );
 
 const renderHtmlPages = async (
-  html: HtmlInput,
-  {
-    browser,
-    containerSelector = '#rendered',
-    selector = '.page',
-    deviceScaleFactor = 1,
-    timeout = DEFAULT_TIMEOUT,
-  }: HtmlToPngPagesOptions,
+  html: string,
+  { browser, timeout = DEFAULT_TIMEOUT }: HtmlToPngPagesOptions,
 ): Promise<ReadonlyArray<PngPage>> => {
-  const scopedSelector = `${containerSelector} ${selector}`;
-  const markup = await readHtmlInput(html);
   const page = await browser.newPage();
   /** In-page exceptions are the usual cause of a stalled paginator. */
   const pageErrors: Array<string> = [];
@@ -86,11 +72,11 @@ const renderHtmlPages = async (
       ? ` In-page errors: ${[...new Set(pageErrors)].join(' | ')}`
       : '';
   try {
-    await page.setViewport({ width: 1000, height: 1200, deviceScaleFactor });
+    await page.setViewport({ width: 1000, height: 1200, deviceScaleFactor: 1 });
     // Pagination waits for fonts to load; a backgrounded tab is throttled and
     // can stall it.
     await page.bringToFront();
-    await page.setContent(markup, { waitUntil: 'domcontentloaded', timeout });
+    await page.setContent(html, { waitUntil: 'domcontentloaded', timeout });
 
     const deadline = Date.now() + timeout;
     let previousCount = -1;
@@ -99,7 +85,7 @@ const renderHtmlPages = async (
       const count = await page
         .evaluate(
           (query: string) => document.querySelectorAll(query).length,
-          scopedSelector,
+          PAGE_SELECTOR,
         )
         .catch((error: unknown) => {
           throw new Error(
@@ -115,7 +101,7 @@ const renderHtmlPages = async (
       }
       if (Date.now() > deadline) {
         throw new Error(
-          `htmlToPngPages: "${scopedSelector}" never settled (last count ${count}).${
+          `htmlToPngPages: "${PAGE_SELECTOR}" never settled (last count ${count}).${
             describePageErrors() || ' No in-page errors were reported.'
           }`,
         );
@@ -127,7 +113,7 @@ const renderHtmlPages = async (
 
     await page.addStyleTag({ content: CAPTURE_CSS });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const handles = await page.$$(scopedSelector);
+    const handles = await page.$$(PAGE_SELECTOR);
     const pages: Array<PngPage> = [];
     for (const [index, handle] of handles.entries()) {
       const buffer = await handle.screenshot({

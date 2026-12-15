@@ -4,14 +4,14 @@ import {
   unitCountOf,
   type BoundaryKind,
   type BoxSize,
-  type Checkpoint,
   type MeasuredBlock,
   type MeasuredRegion,
   type MeasuredStack,
   type PlacedPage,
   type SplitRow,
 } from './model';
-import { MASONRY_LOOKAHEAD, placePages, type PlacementInput } from './place';
+import { placePages } from './place';
+import { MASONRY_LOOKAHEAD } from './place/masonry';
 import type { FragmentationProfile } from './profile';
 import { resolveFragmentationProfile } from './profiles';
 
@@ -138,8 +138,8 @@ const restOf = (block: MeasuredBlock, from: number): BlockSpec => ({
 
 type StackSpec = {
   blocks: ReadonlyArray<BlockSpec>;
-  /** The blocks at a width, when they depend on it; `blocks` otherwise. */
-  blocksAt?: (width: number) => ReadonlyArray<BlockSpec>;
+  /** The blocks at a size, when they depend on it; `blocks` otherwise. */
+  blocksAt?: (width: number, height: number) => ReadonlyArray<BlockSpec>;
   /**
    * What is left of a block from a unit on, at a width, when the block was
    * measured at `previousWidth`; {@link restOf} otherwise.
@@ -160,7 +160,6 @@ type StackSpec = {
 type RunOptions = {
   profile?: FragmentationOption | FragmentationProfile;
   height?: number;
-  resumeFrom?: PlacementInput['resumeFrom'];
 };
 
 const run = (stacks: ReadonlyArray<StackSpec>, options: RunOptions = {}) => {
@@ -183,9 +182,10 @@ const run = (stacks: ReadonlyArray<StackSpec>, options: RunOptions = {}) => {
       const previousWidth = stackWidths.at(-1) ?? size.width;
       stackWidths.push(size.width);
       const stack = stacks[stackIndex];
-      const specs = stack.blocksAt?.(size.width) ?? stack.blocks;
+      const specs = stack.blocksAt?.(size.width, size.height) ?? stack.blocks;
       return {
         width: size.width,
+        height: size.height,
         blocks: specs.map((spec, index) => {
           const piece = continuations.find(
             ({ block }) => block.index === index,
@@ -217,7 +217,6 @@ const run = (stacks: ReadonlyArray<StackSpec>, options: RunOptions = {}) => {
         (!context.first && stack.subsequentSize) || stack.size || defaultSize
       );
     },
-    resumeFrom: options.resumeFrom,
   });
   return { ...result, measured, starts };
 };
@@ -282,6 +281,13 @@ describe('widows and orphans', () => {
       ['0.0[0-1]', '0.1[0-1]'],
       ['0.1[1-3]'],
     ]);
+  });
+
+  test('keeps the base rule for a knob an override leaves undefined', () => {
+    const { pages } = run([{ blocks: [atomic(80), text(3)] }], {
+      profile: { lines: { orphans: undefined, widows: undefined } },
+    });
+    expect(describePages(pages)).toEqual([['0.0[0-1]'], ['0.1[0-3]']]);
   });
 
   test('fails open when a paragraph is alone on a page', () => {
@@ -512,27 +518,6 @@ describe('pages of another width', () => {
       { pageIndex: 1, stackIndex: 1, first: false },
       { pageIndex: 2, stackIndex: 1, first: false },
     ]);
-  });
-
-  test('resumes from a checkpoint after a measurement at another width', () => {
-    const stacks: Array<StackSpec> = [
-      {
-        blocks: [],
-        ...prose(1000),
-        size: { width: 500, height: 40 },
-        subsequentSize: { width: 250, height: 40 },
-      },
-    ];
-    const full = run(stacks);
-    const serialized: ReadonlyArray<Checkpoint> = JSON.parse(
-      JSON.stringify(full.checkpoints),
-    );
-    for (let pageIndex = 1; pageIndex < full.pages.length; pageIndex += 1) {
-      const resumed = run(stacks, { resumeFrom: serialized[pageIndex] });
-      expect(describePages(resumed.pages)).toEqual(
-        describePages(full.pages.slice(pageIndex)),
-      );
-    }
   });
 });
 
@@ -778,6 +763,27 @@ describe('tables', () => {
     ]);
   });
 
+  test('splits a kept row measured whole for a taller page on a shorter one', () => {
+    // The row is only cut where it is measured taller than the page.
+    const { pages, measured } = run([
+      {
+        blocks: [],
+        blocksAt: (_width, height) => [
+          atomic(150),
+          table(0, [height < 150 ? { slices: [50, 50, 50], kept: true } : 150]),
+        ],
+        size: { width: 500, height: 200 },
+        subsequentSize: { width: 500, height: 100 },
+      },
+    ]);
+    expect(measured.map(({ size }) => size.height)).toEqual([200, 100]);
+    expect(describePages(pages)).toEqual([
+      ['0.0[0-1]'],
+      ['0.1[0-2]'],
+      ['0.1[2-3]'],
+    ]);
+  });
+
   test('splits the cells of a tall row each at its own lines', () => {
     type Cell = SplitRow['cells'][number];
     /** A cell of lines of these heights, from the top of the row. */
@@ -916,6 +922,82 @@ describe('columns', () => {
     ).toEqual([5, 5]);
   });
 
+  test('keeps a keep chain together in a box that need not progress', () => {
+    const region = regionOf('balance');
+    // A group that fits one column stays in it when the columns balance.
+    const group = run([
+      {
+        blocks: [
+          atomic(30, { region, keepLines: true, keepNext: true }),
+          atomic(30, { region, keepLines: true, keepNext: true }),
+          atomic(30, { region, keepLines: true }),
+        ],
+      },
+    ]);
+    expect(describePages(group.pages)).toEqual([
+      ['columns(0.0[0-1] 0.1[0-1] 0.2[0-1])'],
+    ]);
+    // So does a heading with the paragraph it keeps with.
+    const heading = run([
+      {
+        blocks: [
+          text(1, { region, keepNext: true }),
+          text(6, { region, keepLines: true }),
+        ],
+      },
+    ]);
+    expect(describePages(heading.pages)).toEqual([
+      ['columns(0.0[0-1] 0.1[0-6])'],
+    ]);
+    // Below columns, a heading moves on with the block that does not fit.
+    const below = run([
+      { blocks: lines(10, region) },
+      {
+        blocks: [atomic(10, { keepNext: true }), atomic(50)],
+        continuous: true,
+      },
+    ]);
+    expect(describePages(below.pages).slice(1)).toEqual([
+      ['1.0[0-1]', '1.1[0-1]'],
+    ]);
+  });
+
+  test('keeps a full-height column filled when its keep chain cannot move', () => {
+    // A later column is no taller, so the chain stays rather than leave the
+    // column empty.
+    const region = { ...regionOf('balance'), columnCount: 3 };
+    const { pages } = run([
+      {
+        blocks: [
+          atomic(100, { region }),
+          atomic(10, { region, keepNext: true }),
+          atomic(95, { region, keepLines: true }),
+          atomic(30, { region }),
+          atomic(30, { region }),
+        ],
+      },
+    ]);
+    expect(describePages(pages)).toEqual([
+      ['columns(0.0[0-1] | 0.1[0-1] | 0.2[0-1])'],
+      ['columns(0.3[0-1] | 0.4[0-1])'],
+    ]);
+  });
+
+  test('moves a heading on with columns that take nothing below it', () => {
+    const region = regionOf('balance');
+    const { pages } = run([
+      { blocks: [atomic(70), atomic(10, { keepNext: true })] },
+      {
+        blocks: [atomic(40, { region }), atomic(40, { region })],
+        continuous: true,
+      },
+    ]);
+    expect(describePages(pages)).toEqual([
+      ['0.0[0-1]'],
+      ['0.1[0-1]', 'columns(1.0[0-1] | 1.1[0-1])'],
+    ]);
+  });
+
   test('starts a new column at a column break', () => {
     const region = regionOf('balance');
     const blocks = [
@@ -1052,26 +1134,6 @@ describe('progress', () => {
           ),
         );
       }
-    }
-  });
-});
-
-describe('checkpoints', () => {
-  test('resuming from a page makes the same pages from there on', () => {
-    const stacks: Array<StackSpec> = [
-      { blocks: [text(25), atomic(30, { keepNext: true }), text(7)] },
-      { blocks: [text(12)], continuous: true, breakAfter: 'page' },
-      { blocks: [table(15, Array(20).fill(10))], continuous: true },
-    ];
-    const full = run(stacks);
-    expect(full.checkpoints).toHaveLength(full.pages.length);
-    // A checkpoint is plain data.
-    const serialized = JSON.parse(JSON.stringify(full.checkpoints));
-    for (let pageIndex = 1; pageIndex < full.pages.length; pageIndex += 1) {
-      const resumed = run(stacks, { resumeFrom: serialized[pageIndex] });
-      expect(describePages(resumed.pages)).toEqual(
-        describePages(full.pages.slice(pageIndex)),
-      );
     }
   });
 });
@@ -1428,28 +1490,6 @@ describe('masonry', () => {
           });
         }
       }
-    }
-  });
-
-  test('resuming from a page packs the same pages and the same order from there on', () => {
-    const stacks: Array<StackSpec> = [
-      { blocks: masonry(randomUnits(7)) },
-      { blocks: [text(5)], continuous: true },
-    ];
-    const full = run(stacks);
-    expect(full.pages.length).toBeGreaterThan(2);
-    const serialized: ReadonlyArray<Checkpoint> = JSON.parse(
-      JSON.stringify(full.checkpoints),
-    );
-    for (let pageIndex = 1; pageIndex < full.pages.length; pageIndex += 1) {
-      const checkpoint = serialized[pageIndex];
-      const resumed = run(stacks, { resumeFrom: checkpoint });
-      expect(describePages(resumed.pages)).toEqual(
-        describePages(full.pages.slice(pageIndex)),
-      );
-      expect(resumed.packedOrder).toEqual(
-        full.packedOrder.slice(checkpoint.packedCount),
-      );
     }
   });
 });
